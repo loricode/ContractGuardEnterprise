@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const suites = {
   engine: { context: 'engine', target: 'test', memory: '1500m' },
+  database: { context: 'database', target: 'test', memory: '512m' },
   lambda: { context: 'webhook-lambda', target: 'test', memory: '768m' },
   dashboard: { context: 'dashboard', target: 'test', memory: '1g' },
   e2e: { context: 'dashboard', target: 'e2e', memory: '1500m' },

@@ -1,0 +1,37 @@
+name: contractguard
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-contractguard}
+      POSTGRES_USER: ${POSTGRES_USER:-contractguard}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copia .env.example como .env y completa las contraseñas}
+      CONTRACTGUARD_DB_APP_PASSWORD: ${CONTRACTGUARD_DB_APP_PASSWORD:?Falta CONTRACTGUARD_DB_APP_PASSWORD en .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./database/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # Por TCP: durante la inicialización PostgreSQL solo escucha en el socket local.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    mem_limit: 512m
+
+  db-migrate:
+    build:
+      context: database
+      target: migrator
+    environment:
+      FLYWAY_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-contractguard}
+      FLYWAY_USER: ${POSTGRES_USER:-contractguard}
+      FLYWAY_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en .env}
+      FLYWAY_CONNECT_RETRIES: "10"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    mem_limit: 512m
+
+volumes:
+  postgres-data:
