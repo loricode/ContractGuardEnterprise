@@ -1,0 +1,21 @@
+schema: spec-driven
+
+context: |
+  Producto: ContractGuard Enterprise, análisis de impacto y gobierno de APIs OpenAPI.
+  Objetivo: proyecto de portafolio de nivel SemiSenior/Senior; no es un CRUD.
+  Idioma: artefactos, documentación e interfaz en español; código e identificadores en inglés.
+  Motor: Java 17 + Spring Boot, Maven multimódulo, Clean Architecture, PostgreSQL 17, Flyway.
+  Eventos: Node.js 22 + TypeScript en AWS Lambda, SQS con cola de fallidos.
+  Dashboard: React + TypeScript; pruebas con Vitest, Testing Library y Playwright.
+  GitHub: conexión configurable por proyecto y compartible entre proyectos relacionados.
+  Ejecución local: Docker Compose y LocalStack Community. El equipo no tiene Maven, Go ni AWS CLI:
+  compilar y probar siempre dentro de contenedores.
+  Puertos: publicar solo en 127.0.0.1; el 8085 está ocupado en el equipo de desarrollo.
+
+rules:
+  specs:
+    - Escribir en español conservando los encabezados de OpenSpec y las palabras MUST/SHALL en inglés
+    - Cada escenario debe poder convertirse en una prueba automatizada
+  tasks:
+    - Cada tarea indica un resultado verificable
+    - Las suites de prueba deben poder ejecutarse en paralelo e independientemente

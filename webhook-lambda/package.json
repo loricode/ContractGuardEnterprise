@@ -1,0 +1,24 @@
+{
+  "name": "@contractguard/webhook-lambda",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "npm run typecheck && vitest run",
+    "build": "esbuild src/handler.ts --bundle --platform=node --target=node22 --format=cjs --minify --outfile=dist/index.js"
+  },
+  "dependencies": {
+    "@aws-sdk/client-secrets-manager": "3.1198.0",
+    "@aws-sdk/client-sqs": "3.1198.0"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "8.10.166",
+    "@types/node": "22.20.8",
+    "esbuild": "0.28.2",
+    "typescript": "7.1.2",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
+  }
+}
