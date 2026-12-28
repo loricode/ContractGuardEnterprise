@@ -1,6 +1,7 @@
 package com.contractguard.bootstrap.api;
 
 import com.contractguard.application.evaluation.EvaluateContractChange;
+import com.contractguard.application.evaluation.EvaluationReport;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -26,7 +27,7 @@ class EvaluationController {
 
     @PostMapping("/api/v1/services/{serviceId}/evaluations")
     @Operation(summary = "Anticipa la decisión para un contrato propuesto, sin guardar nada")
-    EvaluationResponse evaluate(@PathVariable UUID serviceId, @Valid @RequestBody ProposedContract request) {
-        return EvaluationResponse.of(evaluateContractChange.evaluate(serviceId, request.content()));
+    EvaluationReport evaluate(@PathVariable UUID serviceId, @Valid @RequestBody ProposedContract request) {
+        return EvaluationReport.of(evaluateContractChange.evaluate(serviceId, request.content()));
     }
 }

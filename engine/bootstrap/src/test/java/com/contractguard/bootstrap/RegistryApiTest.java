@@ -351,7 +351,7 @@ class RegistryApiTest {
         }
     }
 
-    private static String contract(String properties) {
+    static String contract(String properties) {
         return """
                 {"openapi": "3.0.3", "info": {"title": "Customer API", "version": "1.0.0"},
                  "paths": {"/customers/{id}": {"get": {

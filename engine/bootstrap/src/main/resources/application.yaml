@@ -22,3 +22,9 @@ management:
         include: health
 contractguard:
   api-key: ${CONTRACTGUARD_API_KEY}
+  dashboard-url: ${CONTRACTGUARD_DASHBOARD_URL:http://127.0.0.1:8088}
+  webhook-url: ${CONTRACTGUARD_WEBHOOK_URL:}
+  events:
+    # Sin nombre de cola no se consumen eventos de GitHub.
+    queue: ${CONTRACTGUARD_QUEUE:}
+    dead-letter-queue: ${CONTRACTGUARD_DEAD_LETTER_QUEUE:}

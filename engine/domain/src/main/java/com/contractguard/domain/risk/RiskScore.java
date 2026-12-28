@@ -12,6 +12,10 @@ public record RiskScore(int score, RiskLevel level, List<Contribution> contribut
         contributions = List.copyOf(contributions);
     }
 
+    public static RiskScore none() {
+        return of(List.of());
+    }
+
     static RiskScore of(List<Contribution> contributions) {
         var score = contributions.stream().mapToInt(Contribution::points).sum();
         return new RiskScore(score, RiskLevel.of(score), contributions);

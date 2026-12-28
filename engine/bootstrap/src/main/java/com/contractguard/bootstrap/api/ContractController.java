@@ -1,6 +1,7 @@
 package com.contractguard.bootstrap.api;
 
 import com.contractguard.application.contract.CompareContracts;
+import com.contractguard.application.evaluation.EvaluationReport;
 import com.contractguard.application.registry.ContractRegistry;
 import com.contractguard.domain.registry.ContractRevision;
 import io.swagger.v3.oas.annotations.Operation;
@@ -66,7 +67,7 @@ class ContractController {
 
     @PostMapping("/contracts/comparisons")
     @Operation(summary = "Compara dos contratos sin guardar nada")
-    EvaluationResponse.Comparison compare(@Valid @RequestBody ComparisonRequest request) {
-        return EvaluationResponse.Comparison.of(compareContracts.compare(request.base(), request.head()));
+    EvaluationReport.Comparison compare(@Valid @RequestBody ComparisonRequest request) {
+        return EvaluationReport.Comparison.of(compareContracts.compare(request.base(), request.head()));
     }
 }

@@ -8,7 +8,7 @@ import org.springframework.validation.annotation.Validated;
 /** Sin una clave válida la aplicación no arranca, en lugar de quedar abierta. */
 @Validated
 @ConfigurationProperties("contractguard")
-public record ApiProperties(@NotBlank @Size(min = 16) String apiKey) {
+public record ApiProperties(@NotBlank @Size(min = 16) String apiKey, @NotBlank String dashboardUrl, String webhookUrl) {
 
     @Override
     public String toString() {

@@ -36,6 +36,10 @@ public class CompareContracts {
         return comparator.compare(baseReading.contract(), headReading.contract());
     }
 
+    public ContractComparison compare(ApiContract base, ApiContract head) {
+        return comparator.compare(base, head);
+    }
+
     private Reading read(String source) {
         try {
             return new Reading(reader.read(source), List.of());

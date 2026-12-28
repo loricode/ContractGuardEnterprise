@@ -1,5 +1,12 @@
 name: contractguard
 
+# LocalStack acepta cualquier credencial; estas no dan acceso a AWS.
+x-aws: &aws
+  AWS_ENDPOINT_URL: http://localstack:4566
+  AWS_REGION: us-east-1
+  AWS_ACCESS_KEY_ID: test
+  AWS_SECRET_ACCESS_KEY: test
+
 services:
   postgres:
     image: postgres:17-alpine
@@ -41,8 +48,12 @@ services:
       CONTRACTGUARD_DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-contractguard}
       CONTRACTGUARD_DB_APP_PASSWORD: ${CONTRACTGUARD_DB_APP_PASSWORD:?Falta CONTRACTGUARD_DB_APP_PASSWORD en .env}
       CONTRACTGUARD_API_KEY: ${CONTRACTGUARD_API_KEY:?Falta CONTRACTGUARD_API_KEY en .env}
+      CONTRACTGUARD_WEBHOOK_URL: http://contractguard.lambda-url.us-east-1.localhost.localstack.cloud:4566
+      CONTRACTGUARD_QUEUE: contractguard-events.fifo
+      CONTRACTGUARD_DEAD_LETTER_QUEUE: contractguard-events-dead-letter.fifo
+      <<: *aws
     ports:
-      - "127.0.0.1:8081:8081"
+      - "127.0.0.1:${ENGINE_PORT:-8081}:8081"
     depends_on:
       db-migrate:
         condition: service_completed_successfully
@@ -53,6 +64,66 @@ services:
       start_period: 60s
       retries: 10
     mem_limit: 768m
+
+  # LocalStack crea los contenedores de la Lambda con esta imagen: aquí solo se descarga antes de usarla.
+  lambda-runtime:
+    image: public.ecr.aws/lambda/nodejs:22
+    entrypoint: ["true"]
+
+  localstack:
+    image: localstack/localstack:4
+    environment:
+      SERVICES: cloudformation,iam,lambda,logs,s3,secretsmanager,sqs,sts
+      LAMBDA_DOCKER_NETWORK: ${COMPOSE_PROJECT_NAME}_default
+      LAMBDA_RUNTIME_ENVIRONMENT_TIMEOUT: "60"
+    volumes:
+      # Da control sobre Docker en este equipo: solo para desarrollo.
+      - /var/run/docker.sock:/var/run/docker.sock
+    ports:
+      - "127.0.0.1:${LOCALSTACK_PORT:-4566}:4566"
+    networks:
+      default:
+        aliases:
+          - contractguard.lambda-url.us-east-1.localhost.localstack.cloud
+    depends_on:
+      lambda-runtime:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:4566/_localstack/health"]
+      interval: 2s
+      timeout: 3s
+      retries: 45
+    mem_limit: 1g
+
+  infra:
+    build:
+      context: infra
+      additional_contexts:
+        lambda: webhook-lambda
+    environment:
+      ARTIFACT_BUCKET: contractguard-artifacts
+      LOCAL_URL_ID: contractguard
+      <<: *aws
+    depends_on:
+      localstack:
+        condition: service_healthy
+    mem_limit: 512m
+
+  github-simulator:
+    build:
+      context: github-simulator
+      target: runtime
+    ports:
+      - "127.0.0.1:${SIMULATOR_PORT:-8089}:8089"
+    depends_on:
+      infra:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8089/health"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+    mem_limit: 256m
 
 volumes:
   postgres-data:

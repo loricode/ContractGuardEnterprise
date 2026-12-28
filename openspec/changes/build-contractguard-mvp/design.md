@@ -4,7 +4,7 @@ La motivación está en `proposal.md`. El repositorio está vacío, así que no 
 
 - El equipo de desarrollo tiene Docker, Node y Java 21, pero no Maven, Go ni AWS CLI. Todo se compila y prueba en contenedores, con Java 17 para el motor.
 - La demostración debe funcionar sin cuenta de AWS ni credenciales de GitHub.
-- Se comprobó que LocalStack Community 4.14 inicia en este equipo sin token y responde a operaciones de SQS y Lambda. Falta comprobar la ejecución de una función (tarea 1.3).
+- Se comprobó que LocalStack Community 4.14 inicia en este equipo sin token y responde a operaciones de SQS y Lambda. También ejecuta la Lambda desplegada con CloudFormation.
 
 ## Goals / Non-Goals
 
@@ -95,6 +95,8 @@ El grafo se recorre en memoria con búsqueda en anchura. Con decenas o cientos d
 ### Idempotencia y publicación
 
 - Una restricción única sobre servicio, PR, SHA base y SHA propuesto evita análisis duplicados con la entrega *al menos una vez* de SQS.
+- La cola es FIFO y agrupa por conexión y repositorio: los eventos de un repositorio se procesan en orden y un fallo no detiene a los demás.
+- Al fusionar se guarda la fecha de la última fusión de cada servicio. Una entrega repetida o atrasada no vuelve a poner en vigor un contrato superado.
 - El análisis y una fila pendiente en `publication` se guardan en la misma transacción (*transactional outbox*). Tras confirmar, `AnalysisCompleted` dispara el envío, y un proceso periódico reintenta lo pendiente. Un fallo de GitHub no obliga a repetir el análisis.
 - El comentario se localiza con una marca HTML invisible y el autor propio. Antes de escribirlo se comprueba que el SHA siga siendo el más reciente del PR.
 - El motor también consume la cola de fallidos para publicar el estado `error` y guardar el evento para su diagnóstico.
@@ -110,7 +112,7 @@ Un contenedor Node implementa solo los endpoints utilizados: contenido, estados,
 
 ### Infraestructura
 
-- Una plantilla CloudFormation define Lambda con Function URL, SQS, Secrets Manager, cola de fallidos y permisos mínimos. Se aplica igual en LocalStack y en AWS.
+- Una plantilla CloudFormation define Lambda con Function URL, SQS, cola de fallidos y permisos mínimos; los secretos se cargan aparte. Se aplica igual en LocalStack y en AWS.
 - Docker Compose levanta PostgreSQL, LocalStack, motor, dashboard (nginx) y simulador. Un contenedor de tarea única despliega la plantilla.
 - Puertos, solo en `127.0.0.1`: dashboard 8088, API 8081, simulador 8089 y LocalStack 4566. PostgreSQL no se publica.
 - Los secretos llegan por variables de entorno desde un `.env` excluido de Git, con un `.env.example` sin valores reales.

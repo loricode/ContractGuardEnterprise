@@ -15,6 +15,9 @@ public interface ServiceRepository {
 
     Optional<RegisteredService> find(UUID id);
 
+    /** Sin distinguir mayúsculas, como GitHub. */
+    Optional<RegisteredService> findByRepository(String repository);
+
     /** @param projectId solo los de ese proyecto, o {@code null} para todos */
     List<RegisteredService> findAll(UUID projectId);
 

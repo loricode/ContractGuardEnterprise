@@ -37,16 +37,33 @@ public class ContractRegistry {
         return unitOfWork.execute(() -> {
             requireService(serviceId);
             services.lock(serviceId);
-            var current = revisions.findCurrent(serviceId);
-            if (current.isPresent() && current.get().contentHash().equals(hash)) {
-                return new Publication(current.get(), false);
-            }
-            var number = current.map(revision -> revision.number() + 1).orElse(1);
-            var revision = new ContractRevision(
-                    UUID.randomUUID(), serviceId, number, version, content, hash, commitSha, Instant.now());
-            revisions.add(revision);
-            return new Publication(revision, true);
+            return save(serviceId, content, version, hash, commitSha);
         });
+    }
+
+    /** Registra el contrato de una fusión, salvo que esa u otra posterior ya se hubiera registrado. */
+    public void publishMerged(UUID serviceId, String content, String commitSha, Instant mergedAt) {
+        var version = reader.read(content).version();
+        var hash = fingerprinter.fingerprint(content);
+        unitOfWork.execute(() -> {
+            services.lock(serviceId);
+            if (revisions.registerMerge(serviceId, commitSha, mergedAt)) {
+                save(serviceId, content, version, hash, commitSha);
+            }
+            return null;
+        });
+    }
+
+    private Publication save(UUID serviceId, String content, String version, String hash, String commitSha) {
+        var current = revisions.findCurrent(serviceId);
+        if (current.isPresent() && current.get().contentHash().equals(hash)) {
+            return new Publication(current.get(), false);
+        }
+        var number = current.map(revision -> revision.number() + 1).orElse(1);
+        var revision = new ContractRevision(
+                UUID.randomUUID(), serviceId, number, version, content, hash, commitSha, Instant.now());
+        revisions.add(revision);
+        return new Publication(revision, true);
     }
 
     public List<ContractRevision.Summary> list(UUID serviceId) {

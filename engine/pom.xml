@@ -29,6 +29,7 @@
     <swagger-core.version>2.2.55</swagger-core.version>
     <!-- Última con swagger-core 2.2, el que necesita swagger-parser. Desde 3.2.1 usa swagger-core 3, incompatible. -->
     <springdoc.version>3.2.0</springdoc.version>
+    <aws-sdk.version>2.61.7</aws-sdk.version>
     <archunit.version>1.5.1</archunit.version>
   </properties>
 

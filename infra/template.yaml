@@ -1,0 +1,133 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Recepcion de webhooks de GitHub para ContractGuard.
+
+Parameters:
+  LocalUrlId:
+    Type: String
+    Default: ""
+    Description: Solo LocalStack. Identificador fijo de la URL de la funcion.
+
+Conditions:
+  IsLocal: !Not [!Equals [!Ref LocalUrlId, ""]]
+
+Resources:
+  # FIFO: los eventos de un mismo repositorio se procesan en orden.
+  EventQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: contractguard-events.fifo
+      FifoQueue: true
+      # Supera el tiempo maximo de un analisis con GitHub lento.
+      VisibilityTimeout: 300
+      SqsManagedSseEnabled: true
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt DeadLetterQueue.Arn
+        maxReceiveCount: 5
+
+  DeadLetterQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: contractguard-events-dead-letter.fifo
+      FifoQueue: true
+      VisibilityTimeout: 300
+      MessageRetentionPeriod: 1209600
+      SqsManagedSseEnabled: true
+
+  WebhookLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /aws/lambda/contractguard-webhook
+      RetentionInDays: 14
+
+  WebhookRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: webhook
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: sqs:SendMessage
+                Resource: !GetAtt EventQueue.Arn
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:contractguard/github/*
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/contractguard-webhook:*
+
+  WebhookFunction:
+    Type: AWS::Lambda::Function
+    DependsOn: WebhookLogGroup
+    Properties:
+      FunctionName: contractguard-webhook
+      Runtime: nodejs22.x
+      Handler: index.handler
+      Code: ./dist
+      Role: !GetAtt WebhookRole.Arn
+      # GitHub abandona la entrega a los 10 segundos.
+      Timeout: 10
+      MemorySize: 256
+      Environment:
+        Variables:
+          QUEUE_URL: !Ref EventQueue
+      Tags: !If
+        - IsLocal
+        - [{ Key: _custom_id_, Value: !Ref LocalUrlId }]
+        - !Ref AWS::NoValue
+
+  # Publica: GitHub no firma con IAM; la funcion comprueba la firma HMAC de cada conexion.
+  WebhookUrl:
+    Type: AWS::Lambda::Url
+    Properties:
+      AuthType: NONE
+      TargetFunctionArn: !GetAtt WebhookFunction.Arn
+
+  WebhookUrlPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunctionUrl
+      FunctionName: !GetAtt WebhookFunction.Arn
+      Principal: "*"
+      FunctionUrlAuthType: NONE
+
+  # AWS exige ambos permisos en las URL creadas desde octubre de 2025.
+  WebhookInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !GetAtt WebhookFunction.Arn
+      Principal: "*"
+      InvokedViaFunctionUrl: true
+
+  EnginePolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      Description: Permisos minimos del motor de ContractGuard
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action: [sqs:GetQueueUrl, sqs:ReceiveMessage, sqs:DeleteMessage, sqs:ChangeMessageVisibility]
+            Resource: [!GetAtt EventQueue.Arn, !GetAtt DeadLetterQueue.Arn]
+          - Effect: Allow
+            Action: secretsmanager:GetSecretValue
+            Resource: !Sub arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:contractguard/github/*
+
+Outputs:
+  WebhookBaseUrl:
+    Description: Valor de CONTRACTGUARD_WEBHOOK_URL
+    Value: !GetAtt WebhookUrl.FunctionUrl
+  EventQueueName:
+    Value: !GetAtt EventQueue.QueueName
+  DeadLetterQueueName:
+    Value: !GetAtt DeadLetterQueue.QueueName
+  EnginePolicyArn:
+    Value: !Ref EnginePolicy

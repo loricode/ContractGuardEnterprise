@@ -26,7 +26,7 @@ public class ProjectRegistry {
 
     public Project create(String name, String description) {
         return unitOfWork.execute(() -> {
-            var project = new Project(UUID.randomUUID(), name.strip(), description, List.of());
+            var project = new Project(UUID.randomUUID(), name.strip(), description, List.of(), null);
             projects.add(project);
             return project;
         });
@@ -69,6 +69,10 @@ public class ProjectRegistry {
                         .map(use -> names.get(use.consumerId()) + " → " + names.get(use.providerId())
                                 + " " + use.operation().method() + " " + use.path())
                         .collect(Collectors.joining("; ")));
+            }
+            var connection = require(id).githubConnectionId();
+            if (connection != null && connection.equals(require(otherId).githubConnectionId())) {
+                throw new ConflictException("Los proyectos comparten una conexión de GitHub; antes hay que separarla");
             }
             projects.unrelate(id, otherId);
             return require(id);

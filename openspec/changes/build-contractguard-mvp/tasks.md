@@ -30,15 +30,15 @@
 
 ## 4. Eventos y GitHub
 
-- [ ] 4.1 Implementar las conexiones de GitHub por proyecto o compartidas, con secretos en Secrets Manager
-- [ ] 4.2 Implementar la Lambda: firma por conexión, filtrado, normalización y envío a SQS, con pruebas de cada respuesta
-- [ ] 4.3 Crear la plantilla CloudFormation y desplegarla en LocalStack
-- [ ] 4.4 Crear el simulador de GitHub con los endpoints necesarios y el envío de webhooks firmados
-- [ ] 4.5 Implementar el adaptador de GitHub: contenidos, estado, comentario único y commit más reciente
-- [ ] 4.6 Implementar el consumidor de SQS y el análisis idempotente de Pull Requests
-- [ ] 4.7 Implementar la publicación con outbox y reintentos, probada con GitHub temporalmente caído
-- [ ] 4.8 Procesar la cola de fallidos y publicar el estado `error`
-- [ ] 4.9 Registrar el contrato vigente al fusionar en la rama principal
+- [x] 4.1 Implementar las conexiones de GitHub por proyecto o compartidas, con secretos en Secrets Manager
+- [x] 4.2 Implementar la Lambda: firma por conexión, filtrado, normalización y envío a SQS, con pruebas de cada respuesta
+- [x] 4.3 Crear la plantilla CloudFormation y desplegarla en LocalStack
+- [x] 4.4 Crear el simulador de GitHub con los endpoints necesarios y el envío de webhooks firmados
+- [x] 4.5 Implementar el adaptador de GitHub: contenidos, estado, comentario único y commit más reciente
+- [x] 4.6 Implementar el consumidor de SQS y el análisis idempotente de Pull Requests
+- [x] 4.7 Implementar la publicación con outbox y reintentos, probada con GitHub temporalmente caído
+- [x] 4.8 Procesar la cola de fallidos y publicar el estado `error`
+- [x] 4.9 Registrar el contrato vigente al fusionar en la rama principal
 
 ## 5. Dashboard
 

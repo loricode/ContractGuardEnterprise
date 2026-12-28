@@ -34,6 +34,14 @@ class JpaServiceRepository implements ServiceRepository {
     }
 
     @Override
+    public Optional<RegisteredService> findByRepository(String repository) {
+        return entityManager.createQuery(
+                        "select s from ServiceEntity s where lower(s.repository) = lower(:repository)",
+                        ServiceEntity.class)
+                .setParameter("repository", repository).getResultStream().findFirst().map(ServiceEntity::toDomain);
+    }
+
+    @Override
     public List<RegisteredService> findAll(UUID projectId) {
         var filter = projectId == null ? "" : "where s.projectId = :projectId ";
         var query = entityManager.createQuery(

@@ -20,4 +20,9 @@ public interface ProjectRepository {
     void relate(UUID first, UUID second);
 
     void unrelate(UUID first, UUID second);
+
+    List<Project> findByConnection(UUID connectionId);
+
+    /** @param connectionId {@code null} para dejar el proyecto sin conexión */
+    void assignConnection(UUID projectId, UUID connectionId);
 }

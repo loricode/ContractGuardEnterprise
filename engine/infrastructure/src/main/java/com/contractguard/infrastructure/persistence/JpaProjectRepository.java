@@ -39,6 +39,9 @@ class JpaProjectRepository implements ProjectRepository {
         entityManager.createNativeQuery(
                         "select id from contractguard.project where id in (:first, :second) order by id for update")
                 .setParameter("first", first).setParameter("second", second).getResultList();
+        // Lo leído antes del bloqueo pudo cambiar mientras se esperaba.
+        entityManager.refresh(entityManager.find(ProjectEntity.class, first));
+        entityManager.refresh(entityManager.find(ProjectEntity.class, second));
     }
 
     @Override
@@ -62,8 +65,23 @@ class JpaProjectRepository implements ProjectRepository {
                 .setParameter("first", first).setParameter("second", second).executeUpdate();
     }
 
+    @Override
+    public List<Project> findByConnection(UUID connectionId) {
+        return entityManager.createQuery(
+                        "select p from ProjectEntity p where p.githubConnectionId = :id order by p.name",
+                        ProjectEntity.class)
+                .setParameter("id", connectionId).getResultStream().map(this::toDomain).toList();
+    }
+
+    @Override
+    public void assignConnection(UUID projectId, UUID connectionId) {
+        entityManager.find(ProjectEntity.class, projectId).githubConnectionId = connectionId;
+        entityManager.flush();
+    }
+
     private Project toDomain(ProjectEntity entity) {
-        return new Project(entity.id, entity.name, entity.description, relatedTo(entity.id));
+        return new Project(entity.id, entity.name, entity.description, relatedTo(entity.id),
+                entity.githubConnectionId);
     }
 
     @SuppressWarnings("unchecked")

@@ -4,6 +4,7 @@ import com.contractguard.application.registry.ContractRevisionRepository;
 import com.contractguard.domain.registry.ContractRevision;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -39,6 +40,19 @@ class JpaContractRevisionRepository implements ContractRevisionRepository {
                         """, ContractRevisionEntity.class)
                 .setParameter("serviceId", serviceId).setParameter("number", number)
                 .getResultStream().findFirst().map(ContractRevisionEntity::toDomain);
+    }
+
+    @Override
+    public boolean registerMerge(UUID serviceId, String commitSha, Instant mergedAt) {
+        return entityManager.createNativeQuery("""
+                        insert into contractguard.last_merge as last (service_id, commit_sha, merged_at)
+                        values (:serviceId, :commitSha, :mergedAt)
+                        on conflict (service_id) do update
+                        set commit_sha = excluded.commit_sha, merged_at = excluded.merged_at
+                        where last.merged_at <= excluded.merged_at and last.commit_sha <> excluded.commit_sha
+                        """)
+                .setParameter("serviceId", serviceId).setParameter("commitSha", commitSha)
+                .setParameter("mergedAt", mergedAt).executeUpdate() == 1;
     }
 
     @Override

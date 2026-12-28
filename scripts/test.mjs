@@ -10,6 +10,7 @@ const suites = {
   engine: { context: 'engine', target: 'test', memory: '1500m', database: true },
   database: { context: 'database', target: 'test', memory: '512m' },
   lambda: { context: 'webhook-lambda', target: 'test', memory: '768m' },
+  simulator: { context: 'github-simulator', target: 'test', memory: '256m' },
   dashboard: { context: 'dashboard', target: 'test', memory: '1g' },
   e2e: { context: 'dashboard', target: 'e2e', memory: '1500m' },
 };
@@ -67,7 +68,10 @@ async function run(name) {
       result = await docker(['run', '--rm', '--init', '--ipc=host', '--memory', memory, ...extra, image]);
     }
   } finally {
-    if (database) await compose('down', '--volumes', '--rmi', 'local');
+    if (database) {
+      await compose('down', '--volumes');
+      await docker(['image', 'rm', '--force', `${project}-db-migrate`]);
+    }
   }
   const seconds = ((Date.now() - started) / 1000).toFixed(1);
   console.log(`\n===== ${name}: ${result.code === 0 ? 'CORRECTO' : 'FALLO'} (${seconds} s)\n${result.output.trimEnd()}`);

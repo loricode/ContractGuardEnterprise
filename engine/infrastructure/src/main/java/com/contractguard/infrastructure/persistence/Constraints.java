@@ -10,6 +10,7 @@ final class Constraints {
 
     private static final Map<String, String> MESSAGES = Map.of(
             "ux_project_name", "Ya existe un proyecto con ese nombre",
+            "ux_github_connection_name", "Ya existe una conexión con ese nombre",
             "ux_service_name", "Ya existe un servicio con ese nombre",
             "ux_service_repository", "Ese repositorio ya está asociado a otro servicio");
 

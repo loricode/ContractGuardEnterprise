@@ -13,6 +13,7 @@ class ProjectEntity {
     UUID id;
     String name;
     String description;
+    UUID githubConnectionId;
 
     protected ProjectEntity() {
     }

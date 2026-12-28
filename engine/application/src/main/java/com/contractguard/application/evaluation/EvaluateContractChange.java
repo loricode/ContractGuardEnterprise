@@ -7,6 +7,7 @@ import com.contractguard.application.contract.CompareContracts;
 import com.contractguard.application.registry.ContractRevisionRepository;
 import com.contractguard.application.registry.DependencyRepository;
 import com.contractguard.application.registry.ServiceRepository;
+import com.contractguard.domain.contract.ApiContract;
 import com.contractguard.domain.impact.DependencyGraph;
 import com.contractguard.domain.risk.ChangeEvaluation;
 import com.contractguard.domain.risk.ChangeEvaluator;
@@ -42,11 +43,21 @@ public class EvaluateContractChange {
                     () -> new NotFoundException("No existe el servicio " + serviceId));
             var revision = revisions.findCurrent(serviceId).orElseThrow(
                     () -> new ConflictException(service.name() + " todavía no tiene un contrato publicado"));
-            // Primero las dependencias: así todos sus servicios están ya en la lista que se lee después.
-            var uses = dependencies.findAll();
-            return new Current(revision.content(), new DependencyGraph(services.findAllNodes(), uses));
+            return new Current(revision.content(), loadGraph());
         });
         var comparison = compareContracts.compare(current.contract(), proposedContract);
         return evaluator.evaluate(serviceId, comparison, current.graph());
+    }
+
+    /** Evalúa dos contratos ya leídos con los consumidores registrados en este momento. */
+    public ChangeEvaluation evaluate(UUID serviceId, ApiContract base, ApiContract head) {
+        var graph = unitOfWork.execute(this::loadGraph);
+        return evaluator.evaluate(serviceId, compareContracts.compare(base, head), graph);
+    }
+
+    private DependencyGraph loadGraph() {
+        // Primero las dependencias: así todos sus servicios están ya en la lista que se lee después.
+        var uses = dependencies.findAll();
+        return new DependencyGraph(services.findAllNodes(), uses);
     }
 }
