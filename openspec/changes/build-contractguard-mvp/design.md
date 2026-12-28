@@ -65,7 +65,9 @@ ArchUnit comprueba estas dependencias en cada compilación.
 
 - La resolución de referencias remotas se desactiva, y además se rechazan antes de invocar el parser. Esto evita peticiones a destinos elegidos por quien envía el contrato (SSRF).
 - `allOf` se combina antes de comparar. `oneOf`, `anyOf` y `not` se comparan como un todo y generan `WARNING`.
-- Los ciclos se cortan recordando el par de esquemas y la dirección ya visitados.
+- Los ciclos se cortan recordando los pares de esquemas activos. El cambio se informa una vez y se guarda qué ubicaciones son equivalentes (`response.children[]` y `response`), para que el análisis de impacto reconozca a quien use un campo anidado.
+- Los esquemas idénticos en ambos contratos, incluido lo que referencian, se omiten. Además hay un límite de visitas, porque un contrato pequeño con referencias cruzadas puede generar un recorrido exponencial.
+- No se comparan las cabeceras de respuesta, los enlaces, los *callbacks*, los webhooks ni los servidores.
 
 *Alternativa:* `openapi-diff`. Ahorra trabajo, pero oculta la parte más valiosa del proyecto y no ofrece las ubicaciones que necesita el análisis de impacto.
 
@@ -81,7 +83,9 @@ ArchUnit comprueba estas dependencias en cada compilación.
 
 ### Persistencia
 
-Tablas principales: `project`, `project_relation`, `github_connection`, `service`, `contract_revision`, `dependency`, `analysis` y `publication`. Los contratos se guardan como texto original más un hash SHA-256 de su forma normalizada. El resultado completo del análisis se guarda en `JSONB` como fotografía histórica, con decisión, puntuación y fechas en columnas para las métricas. Flyway gestiona el esquema.
+Tablas principales: `project`, `project_relation`, `github_connection`, `service`, `contract_revision`, `dependency`, `analysis`, `publication` y `webhook_event`. Los contratos se guardan como texto original más un hash SHA-256 de su forma normalizada. El resultado completo del análisis se guarda en `JSONB` como fotografía histórica, con decisión, puntuación y fechas en columnas para las métricas. 
+
+El proyecto `database` contiene todos los scripts y es la única fuente del esquema: Flyway los aplica desde un contenedor propio y el motor no ejecuta DDL. El motor se conecta con `contractguard_app`, un usuario sin permisos para cambiar el esquema ni modificar revisiones de contratos. Las restricciones que afectan a una sola tabla están en PostgreSQL; las que dependen de varias, como la relación entre proyectos, las aplica el motor en una transacción.
 *Alternativa:* normalizar cada cambio y consumidor en tablas. No hay consultas que lo justifiquen todavía.
 
 El grafo se recorre en memoria con búsqueda en anchura. Con decenas o cientos de servicios no hace falta una base de datos de grafos.

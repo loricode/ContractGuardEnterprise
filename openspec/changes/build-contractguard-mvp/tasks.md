@@ -9,20 +9,20 @@
 
 ## 2. Análisis de contratos
 
-- [ ] 2.1 Definir el modelo normalizado de contrato, operación, esquema y ubicación
-- [ ] 2.2 Implementar la lectura de OpenAPI 3.0 y 3.1 con límite de tamaño, errores claros y rechazo de referencias externas
-- [ ] 2.3 Implementar el recorrido comparativo con soporte de `allOf` y esquemas recursivos
-- [ ] 2.4 Implementar las reglas `BREAKING`, con una prueba por regla y dirección
-- [ ] 2.5 Implementar las reglas `WARNING` y `COMPATIBLE`, con sus pruebas
-- [ ] 2.6 Implementar la detección de posibles renombrados
-- [ ] 2.7 Verificar el ejemplo `customerId` → `id` y que el resultado sea determinista
+- [x] 2.1 Definir el modelo normalizado de contrato, operación, esquema y ubicación
+- [x] 2.2 Implementar la lectura de OpenAPI 3.0 y 3.1 con límite de tamaño, errores claros y rechazo de referencias externas
+- [x] 2.3 Implementar el recorrido comparativo con soporte de `allOf` y esquemas recursivos
+- [x] 2.4 Implementar las reglas `BREAKING`, con una prueba por regla y dirección
+- [x] 2.5 Implementar las reglas `WARNING` y `COMPATIBLE`, con sus pruebas
+- [x] 2.6 Implementar la detección de posibles renombrados
+- [x] 2.7 Verificar el ejemplo `customerId` → `id` y que el resultado sea determinista
 
 ## 3. Registro, impacto y riesgo
 
-- [ ] 3.1 Crear las migraciones Flyway y los repositorios, probados contra PostgreSQL
-- [ ] 3.2 Implementar proyectos, relaciones, servicios con estado operativo y revisiones de contratos, con sus casos de rechazo
+- [x] 3.1 Crear el proyecto `database` con las migraciones Flyway, el usuario de la aplicación y las pruebas del esquema contra PostgreSQL
+- [ ] 3.2 Implementar con sus repositorios JPA los proyectos, relaciones, servicios con estado operativo y revisiones de contratos, con sus casos de rechazo
 - [ ] 3.3 Implementar la declaración de dependencias y su validación contra el contrato vigente y la relación entre proyectos
-- [ ] 3.4 Implementar el impacto directo y transitivo, incluidos ciclos, camino más corto, otros proyectos y servicios retirados
+- [ ] 3.4 Implementar el impacto directo y transitivo, incluidos ciclos, ubicaciones recursivas equivalentes, camino más corto, otros proyectos y servicios retirados
 - [ ] 3.5 Implementar las pruebas recomendadas
 - [ ] 3.6 Implementar la puntuación, el nivel y la decisión, con pruebas de todos los límites y del bloqueo por servicios en funcionamiento
 - [ ] 3.7 Exponer la API REST con errores uniformes, clave de API para modificaciones y documentación OpenAPI

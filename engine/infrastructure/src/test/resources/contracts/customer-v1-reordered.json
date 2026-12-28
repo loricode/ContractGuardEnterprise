@@ -1,0 +1,18 @@
+{
+	"components": {"schemas": {"Customer": {
+		"properties": {
+			"email": {"type": "string", "description": "Correo"},
+			"name": {"type": "string", "example": "Carlos"},
+			"customerId": {"type": "string"}
+		},
+		"required": ["name", "customerId"],
+		"type": "object"
+	}}},
+	"paths": {"/customers/{customerId}": {"get": {
+		"parameters": [{"schema": {"type": "string"}, "required": true, "in": "path", "name": "customerId"}],
+		"responses": {"200": {"description": "Un cliente", "content": {
+			"application/json; charset=utf-8": {"schema": {"$ref": "#/components/schemas/Customer"}}}}}
+	}}},
+	"info": {"version": "1.0.1", "title": "Customers"},
+	"openapi": "3.0.3"
+}

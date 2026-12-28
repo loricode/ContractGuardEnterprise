@@ -1,0 +1,25 @@
+openapi: 3.0.3
+info:
+  title: Customer API
+  version: 1.0.0
+paths:
+  /customers/{id}:
+    get:
+      summary: Consulta un cliente
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: Cliente
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Customer'}
+components:
+  schemas:
+    Customer:
+      type: object
+      required: [customerId, name]
+      properties:
+        customerId: {type: string}
+        name: {type: string}
+        email: {type: string}
