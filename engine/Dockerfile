@@ -23,4 +23,4 @@ RUN addgroup -S app && adduser -S app -G app
 COPY --from=build /workspace/bootstrap/target/bootstrap-*.jar app.jar
 USER app
 EXPOSE 8081
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=70", "-jar", "app.jar"]
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=60", "-jar", "app.jar"]

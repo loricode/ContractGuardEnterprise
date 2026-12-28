@@ -20,13 +20,13 @@
 ## 3. Registro, impacto y riesgo
 
 - [x] 3.1 Crear el proyecto `database` con las migraciones Flyway, el usuario de la aplicación y las pruebas del esquema contra PostgreSQL
-- [ ] 3.2 Implementar con sus repositorios JPA los proyectos, relaciones, servicios con estado operativo y revisiones de contratos, con sus casos de rechazo
-- [ ] 3.3 Implementar la declaración de dependencias y su validación contra el contrato vigente y la relación entre proyectos
-- [ ] 3.4 Implementar el impacto directo y transitivo, incluidos ciclos, ubicaciones recursivas equivalentes, camino más corto, otros proyectos y servicios retirados
-- [ ] 3.5 Implementar las pruebas recomendadas
-- [ ] 3.6 Implementar la puntuación, el nivel y la decisión, con pruebas de todos los límites y del bloqueo por servicios en funcionamiento
-- [ ] 3.7 Exponer la API REST con errores uniformes, clave de API para modificaciones y documentación OpenAPI
-- [ ] 3.8 Implementar la comparación sin persistencia y verificar que no guarda datos
+- [x] 3.2 Implementar con sus repositorios JPA los proyectos, relaciones, servicios con estado operativo y revisiones de contratos, con sus casos de rechazo
+- [x] 3.3 Implementar la declaración de dependencias y su validación contra el contrato vigente y la relación entre proyectos
+- [x] 3.4 Implementar el impacto directo y transitivo, incluidos ciclos, ubicaciones recursivas equivalentes, camino más corto, otros proyectos y servicios retirados
+- [x] 3.5 Implementar las pruebas recomendadas
+- [x] 3.6 Implementar la puntuación, el nivel y la decisión, con pruebas de todos los límites y del bloqueo por servicios en funcionamiento
+- [x] 3.7 Exponer la API REST con errores uniformes, clave de API para modificaciones y documentación OpenAPI
+- [x] 3.8 Implementar la comparación sin persistencia y verificar que no guarda datos
 
 ## 4. Eventos y GitHub
 

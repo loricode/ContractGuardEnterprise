@@ -71,6 +71,10 @@ El sistema MUST permitir que un consumidor declare las operaciones que usa de un
 - **WHEN** se declara una operación que no existe en el contrato vigente del proveedor
 - **THEN** el sistema rechaza la declaración e indica la operación desconocida
 
+#### Scenario: Campo inexistente
+- **WHEN** se declara un campo que la operación no tiene, por ejemplo `response.emial`
+- **THEN** el sistema rechaza la declaración e indica el campo, y conserva la declaración anterior
+
 ### Requirement: Protección de modificaciones
 El sistema MUST exigir una clave de API válida en toda operación que modifique el registro.
 

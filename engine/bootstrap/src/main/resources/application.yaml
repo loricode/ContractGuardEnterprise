@@ -1,6 +1,17 @@
 spring:
   application:
     name: contractguard-engine
+  datasource:
+    url: ${CONTRACTGUARD_DB_URL:jdbc:postgresql://localhost:5432/contractguard}
+    username: contractguard_app
+    password: ${CONTRACTGUARD_DB_APP_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      # El esquema pertenece al proyecto database; aquí solo se comprueba que coincida.
+      ddl-auto: validate
+    properties:
+      hibernate.default_schema: contractguard
 server:
   port: 8081
   shutdown: graceful
@@ -9,3 +20,5 @@ management:
     web:
       exposure:
         include: health
+contractguard:
+  api-key: ${CONTRACTGUARD_API_KEY}

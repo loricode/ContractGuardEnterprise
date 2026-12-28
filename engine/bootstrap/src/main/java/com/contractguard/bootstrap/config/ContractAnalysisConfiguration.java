@@ -14,7 +14,7 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 class ContractAnalysisConfiguration {
 
     @Bean
-    ContractReader contractReader() {
+    OpenApiContractReader contractReader() {
         return new OpenApiContractReader();
     }
 

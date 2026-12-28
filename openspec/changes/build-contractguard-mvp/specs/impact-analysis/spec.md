@@ -19,6 +19,10 @@ El sistema MUST relacionar cada cambio `BREAKING` o `WARNING` con los consumidor
 - **WHEN** se elimina un campo de una operación usada por un consumidor que no declaró campos
 - **THEN** el consumidor aparece como impacto directo `POTENTIAL`
 
+#### Scenario: Parámetro modificado
+- **WHEN** cambia el tipo de un parámetro opcional de una operación usada por un consumidor
+- **THEN** el consumidor aparece como `POTENTIAL`, porque el uso de parámetros no se declara
+
 #### Scenario: Petición con campo obligatorio nuevo
 - **WHEN** se añade un campo o parámetro obligatorio a la petición de una operación
 - **THEN** todos los consumidores de la operación aparecen como `CONFIRMED`, aunque no declaren ese campo
@@ -51,6 +55,13 @@ El sistema MUST recomendar una prueba de contrato por cada consumidor directo y 
 #### Scenario: Suite registrada
 - **WHEN** la dependencia afectada declara la suite `billing-contract-tests`
 - **THEN** la recomendación indica el consumidor, la operación y esa suite
+
+### Requirement: Evaluación anticipada
+El sistema MUST permitir evaluar un contrato propuesto frente al vigente de un servicio y devolver cambios, impacto, riesgo y decisión sin guardar nada.
+
+#### Scenario: Contrato propuesto incompatible
+- **WHEN** se evalúa un contrato que elimina un campo usado por un servicio en funcionamiento
+- **THEN** la respuesta indica `BLOCKED` y el contrato vigente no cambia
 
 ### Requirement: Resultado histórico estable
 El sistema MUST conservar los consumidores, su criticidad y su estado operativo utilizados en cada análisis guardado.

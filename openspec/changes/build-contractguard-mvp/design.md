@@ -88,6 +88,8 @@ Tablas principales: `project`, `project_relation`, `github_connection`, `service
 El proyecto `database` contiene todos los scripts y es la única fuente del esquema: Flyway los aplica desde un contenedor propio y el motor no ejecuta DDL. El motor se conecta con `contractguard_app`, un usuario sin permisos para cambiar el esquema ni modificar revisiones de contratos. Las restricciones que afectan a una sola tabla están en PostgreSQL; las que dependen de varias, como la relación entre proyectos, las aplica el motor en una transacción.
 *Alternativa:* normalizar cada cambio y consumidor en tablas. No hay consultas que lo justifiquen todavía.
 
+Las operaciones que comprueban y después escriben bloquean antes las filas implicadas: publicar bloquea el servicio, y declarar dependencias o eliminar una relación bloquean ambos proyectos en un orden fijo. La lectura de contratos grandes al publicar se hace fuera de la transacción.
+
 El grafo se recorre en memoria con búsqueda en anchura. Con decenas o cientos de servicios no hace falta una base de datos de grafos.
 
 ### Idempotencia y publicación
@@ -122,7 +124,7 @@ Spring Boot 4.2, swagger-parser 2.1, AWS SDK 2 para Java, React 19, Vite 8, Vite
 | Suite | Alcance |
 |---|---|
 | Dominio | Reglas, impacto y riesgo, con JUnit y sin Spring |
-| Integración Java | Persistencia, API, SQS y adaptador de GitHub contra servicios reales en contenedores efímeros |
+| Integración Java | Persistencia, API, SQS y adaptador de GitHub contra servicios reales en contenedores efímeros, con el usuario restringido de la aplicación |
 | Lambda | Firma, filtrado y errores de cola, con Vitest |
 | Dashboard | Componentes y lógica, con Vitest, Testing Library y API simulada con MSW |
 | Extremo a extremo | Webhook firmado hasta el comentario, el estado y el dashboard, con Playwright |

@@ -25,6 +25,10 @@
   <properties>
     <java.version>17</java.version>
     <swagger-parser.version>2.1.49</swagger-parser.version>
+    <!-- La misma que usan swagger-parser y springdoc. -->
+    <swagger-core.version>2.2.55</swagger-core.version>
+    <!-- Última con swagger-core 2.2, el que necesita swagger-parser. Desde 3.2.1 usa swagger-core 3, incompatible. -->
+    <springdoc.version>3.2.0</springdoc.version>
     <archunit.version>1.5.1</archunit.version>
   </properties>
 

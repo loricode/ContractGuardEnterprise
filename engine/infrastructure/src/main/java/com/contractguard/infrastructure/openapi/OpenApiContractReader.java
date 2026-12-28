@@ -1,21 +1,30 @@
 package com.contractguard.infrastructure.openapi;
 
+import com.contractguard.application.contract.ContractFingerprinter;
 import com.contractguard.application.contract.ContractReader;
 import com.contractguard.application.contract.InvalidContractException;
 import com.contractguard.domain.contract.ApiContract;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
 import io.swagger.v3.core.util.Json;
 import io.swagger.v3.core.util.Yaml;
 import io.swagger.v3.parser.OpenAPIV3Parser;
 import io.swagger.v3.parser.core.models.ParseOptions;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import java.util.List;
 
 /** Lee contratos OpenAPI 3.0 y 3.1 en JSON o YAML sin acceder nunca a la red ni a otros archivos. */
-public class OpenApiContractReader implements ContractReader {
+public class OpenApiContractReader implements ContractReader, ContractFingerprinter {
 
     static final int MAX_BYTES = 1024 * 1024;
+
+    private static final ObjectMapper CANONICAL =
+            new ObjectMapper().configure(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS, true);
 
     @Override
     public ApiContract read(String source) {
@@ -43,6 +52,18 @@ public class OpenApiContractReader implements ContractReader {
             throw invalid("No se pudo interpretar el contrato");
         }
         return new ContractMapper(result.getOpenAPI(), new SchemaMapper(dialect)).map();
+    }
+
+    @Override
+    public String fingerprint(String source) {
+        try {
+            // Como mapas y no como árbol: solo los mapas se escriben con las claves ordenadas.
+            var document = CANONICAL.treeToValue(parseDocument(source), Object.class);
+            var digest = MessageDigest.getInstance("SHA-256").digest(CANONICAL.writeValueAsBytes(document));
+            return HexFormat.of().formatHex(digest);
+        } catch (JsonProcessingException | NoSuchAlgorithmException exception) {
+            throw new IllegalStateException("No se pudo calcular la huella del contrato", exception);
+        }
     }
 
     private static JsonNode parseDocument(String source) {
