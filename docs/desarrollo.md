@@ -10,10 +10,10 @@ GitHub Actions ejecuta en cada Pull Request las mismas suites y el recorrido com
 | `node scripts/demo.mjs stop` | Elimina la demostración y sus datos |
 | `node scripts/test.mjs` | Ejecuta todas las suites en paralelo |
 | `node scripts/test.mjs engine lambda` | Ejecuta solo las suites indicadas |
-| `node scripts/smoke-github.mjs` | Recorre el sistema completo en un entorno temporal: los tres Pull Requests, un evento duplicado, una fusión, el dashboard y los fallos (firma falsa, GitHub caído y cola de fallidos) |
+| `node scripts/smoke-github.mjs` | Recorre el sistema completo en un entorno temporal: la CLI, los tres Pull Requests, un evento duplicado, una fusión, el dashboard y los fallos (firma falsa, GitHub caído y cola de fallidos) |
 | `node scripts/github-secret.mjs <id>` | Guarda el token y el secreto de webhook de una conexión en LocalStack |
 
-Las suites son `engine`, `database`, `lambda`, `simulator`, `dashboard` y `e2e`. El comando termina con error si falla cualquiera.
+Las suites son `engine`, `database`, `lambda`, `cli`, `simulator`, `dashboard` y `e2e`. El comando termina con error si falla cualquiera.
 
 LocalStack recibe acceso al socket de Docker para ejecutar la Lambda, lo que equivale a control sobre Docker en el equipo. Es solo para desarrollo.
 

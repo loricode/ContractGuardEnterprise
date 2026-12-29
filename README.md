@@ -22,6 +22,15 @@ La primera vez descarga varias imágenes. Al terminar muestra las direcciones de
 
 Para eliminarlo todo: `node scripts/demo.mjs stop`.
 
+### Desde la terminal
+
+La [CLI](cli/README.md) anticipa la decisión antes de abrir el Pull Request, y sirve para cualquier integración continua. Con la demostración en marcha:
+
+```sh
+docker build --target binaries --output cli/dist cli
+cli/dist/contractguard-windows-amd64.exe check --service customer-api demo/customer-api.bloqueado.yaml
+```
+
 ## Cómo decide
 
 | Situación | Decisión |
@@ -47,6 +56,7 @@ flowchart LR
   E <--> P[(PostgreSQL)]
   E -->|estado y comentario| GH
   UI[Dashboard<br>React] --> E
+  CLI[CLI<br>Go] --> E
 ```
 
 | Carpeta | Contenido |
@@ -54,6 +64,7 @@ flowchart LR
 | [engine](engine) | Motor de análisis y API REST, con Clean Architecture comprobada en cada compilación |
 | [webhook-lambda](webhook-lambda) | Recepción y verificación de webhooks |
 | [dashboard](dashboard) | Interfaz web |
+| [cli](cli) | Comprobación de contratos desde la terminal, en Go |
 | [database](database) | Migraciones, permisos y pruebas del esquema |
 | [infra](infra) | Plantilla CloudFormation, común a LocalStack y AWS |
 | [github-simulator](github-simulator) | Sustituto local de GitHub |

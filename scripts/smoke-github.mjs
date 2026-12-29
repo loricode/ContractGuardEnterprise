@@ -1,6 +1,8 @@
 // Recorre el sistema completo en un entorno temporal con los datos de demostración.
 // Playwright prueba el flujo normal; después se provocan los fallos que exigen controlar el entorno.
+import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import { join } from 'node:path';
 import { CONTRACT_PATH, contract, createStack, root, run, seed, until } from './lib/stack.mjs';
 
 const stack = createStack(`contractguard-smoke-${process.pid}`, {
@@ -16,6 +18,9 @@ function check(condition, description, detail = '') {
 
 const browserImage = 'contractguard-test-e2e';
 const browserBuild = run('docker', ['build', '--quiet', '--target', 'e2e', '--tag', browserImage, 'dashboard'], { cwd: root });
+const cliImage = 'contractguard-test-cli-runtime';
+const cliBuild = run('docker', ['build', '--quiet', '--target', 'runtime', '--tag', cliImage, 'cli'], { cwd: root });
+cliBuild.catch(() => { /* se informa al usarla */ });
 browserBuild.catch(() => { /* se informa al usarla */ });
 
 async function browse() {
@@ -30,11 +35,31 @@ async function browse() {
   }
 }
 
+/** Ejecuta la CLI contra el motor real, dentro de la red del entorno. */
+function cli(...args) {
+  const { status, stdout, stderr } = spawnSync('docker', ['run', '--rm', '--network', `${stack.env.COMPOSE_PROJECT_NAME}_default`,
+    '-e', 'CONTRACTGUARD_URL=http://engine:8081', '-v', `${join(root, 'demo')}:/demo:ro`, cliImage, ...args], { encoding: 'utf8' });
+  return { status, stdout, stderr };
+}
+
 try {
   const started = Date.now();
   await stack.start();
   const { connections, secrets } = await seed(stack);
   console.log(`Entorno y datos listos en ${((Date.now() - started) / 1000).toFixed(0)} s`);
+
+  console.log('CLI');
+  await cliBuild;
+  const checkCustomer = (file, ...rest) => cli('check', '--service', 'customer-api', `/demo/${file}.yaml`, ...rest);
+  const blocked = checkCustomer('customer-api.bloqueado');
+  check(blocked.status === 1 && blocked.stdout.includes('BLOQUEADO') && blocked.stdout.includes('billing-contract-tests')
+    && /billing-service +Facturación +en funcionamiento/.test(blocked.stdout), 'check bloquea con código 1', blocked);
+  const warned = checkCustomer('customer-api.advertencia', '--json');
+  check(warned.status === 0 && JSON.parse(warned.stdout).decision === 'WARNING', 'check advierte con código 0', warned);
+  const compared = cli('diff', '/demo/customer-api.yaml', '/demo/customer-api.bloqueado.yaml');
+  check(compared.status === 1 && compared.stdout.includes('response.email'), 'diff detecta el campo eliminado', compared);
+  const invalid = checkCustomer('no-existe');
+  check(invalid.status === 2 && !invalid.stdout, 'un fallo termina con código 2', invalid);
 
   console.log('Pull Requests, evento duplicado, fusión y dashboard');
   await browse();

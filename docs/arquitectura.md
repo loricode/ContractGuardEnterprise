@@ -57,6 +57,7 @@ erDiagram
 |---|---|---|
 | Bloquear solo si el cambio afecta a un servicio en funcionamiento | Un bloqueo sin perjudicados reales acaba ignorándose | Depende de que las dependencias y el estado estén declarados; por defecto un servicio está en funcionamiento |
 | Motor de comparación propio | Hace falta la ubicación exacta de cada cambio para saber a quién afecta | Más código que usar `openapi-diff` |
+| CLI como cliente de la API | Una segunda implementación de las reglas en Go acabaría dando resultados distintos | Necesita alcanzar la API |
 | Monolito modular | Con este tamaño, varios servicios añadirían red y consistencia distribuida sin aportar valor | Escala como una sola unidad |
 | Lambda mínima y lógica en Java | Responde a GitHub en milisegundos y concentra las reglas en un lugar | Una pieza más que desplegar |
 | Cola FIFO agrupada por repositorio | Los eventos de un repositorio se procesan en orden y sus fallos no frenan a otros | Menor rendimiento máximo que una cola normal |

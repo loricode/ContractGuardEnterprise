@@ -1,6 +1,6 @@
 # Qué prueba cubre cada requisito
 
-Los 73 escenarios de las especificaciones tienen al menos una prueba automática. Todas se ejecutan con `node scripts/test.mjs`, salvo las de `stack.spec.ts`, que recorren el sistema completo con `node scripts/smoke-github.mjs`.
+Los 83 escenarios de las especificaciones tienen al menos una prueba automática. Todas se ejecutan con `node scripts/test.mjs`, salvo las de `stack.spec.ts`, que recorren el sistema completo con `node scripts/smoke-github.mjs`.
 
 ## Registro de APIs
 
@@ -117,11 +117,28 @@ Requisitos: [engineering-dashboard](../openspec/specs/engineering-dashboard/spec
 | Contrato inválido | [pages.test.tsx](../dashboard/test/pages.test.tsx): muestra los errores de cada contrato y conserva el texto |
 | Servicio no disponible | [pages.test.tsx](../dashboard/test/pages.test.tsx): explica el fallo y permite reintentar |
 
+## CLI
+
+Requisitos: [command-line](../openspec/specs/command-line/spec.md)
+
+| Escenario | Prueba |
+|---|---|
+| Cambio incompatible entre archivos | [cli_test.go](../cli/internal/cli/cli_test.go): `TestDiffShowsBreakingChangesFirstAndFails` |
+| Contrato por la entrada estándar | [cli_test.go](../cli/internal/cli/cli_test.go): `TestReadsOneContractFromStandardInput` |
+| Cambio bloqueado | [cli_test.go](../cli/internal/cli/cli_test.go): `TestCheckExitCodeFollowsTheDecision` |
+| Cambio con advertencia | [cli_test.go](../cli/internal/cli/cli_test.go): `TestCheckExitCodeFollowsTheDecision` |
+| Servicio desconocido | [cli_test.go](../cli/internal/cli/cli_test.go): `TestCheckRejectsAnUnknownService` |
+| API no disponible | [cli_test.go](../cli/internal/cli/cli_test.go): `TestExplainsThatTheAPIIsNotAvailable` |
+| Contrato inválido | [cli_test.go](../cli/internal/cli/cli_test.go): `TestNeverSucceedsWhenItCannotCheck` |
+| Respuesta inesperada | [cli_test.go](../cli/internal/cli/cli_test.go): `TestNeverSucceedsWhenItCannotCheck` |
+| Salida JSON | [cli_test.go](../cli/internal/cli/cli_test.go): `TestJSONOutputIsTheCompleteAnswer` |
+| Contrato con secuencias de terminal | [cli_test.go](../cli/internal/cli/cli_test.go): `TestControlCharactersNeverReachTheTerminal` |
+
 ## Fuera de los escenarios
 
 - [schema_test.sql](../database/tests/schema_test.sql) comprueba las restricciones y los permisos de la base de datos.
 - [ArchitectureTest](../engine/bootstrap/src/test/java/com/contractguard/architecture/ArchitectureTest.java) comprueba las dependencias entre módulos.
 - [dashboard.spec.ts](../dashboard/e2e/dashboard.spec.ts) comprueba accesibilidad, móvil y teclado en Chromium.
-- [smoke-github.mjs](../scripts/smoke-github.mjs) comprueba además una firma falsa, una caída de GitHub, la cola de fallidos y que los secretos no aparezcan en los registros.
+- [smoke-github.mjs](../scripts/smoke-github.mjs) comprueba además la CLI contra el motor real, una firma falsa, una caída de GitHub, la cola de fallidos y que los secretos no aparezcan en los registros.
 
 No hay pruebas contra GitHub ni AWS reales, en otros navegadores ni con un lector de pantalla.

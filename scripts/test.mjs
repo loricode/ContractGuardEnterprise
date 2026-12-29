@@ -10,6 +10,7 @@ const suites = {
   engine: { context: 'engine', target: 'test', memory: '1500m', database: true },
   database: { context: 'database', target: 'test', memory: '512m' },
   lambda: { context: 'webhook-lambda', target: 'test', memory: '768m' },
+  cli: { context: 'cli', target: 'test', memory: '1g' },
   simulator: { context: 'github-simulator', target: 'test', memory: '256m' },
   dashboard: { context: 'dashboard', target: 'test', memory: '1g' },
   e2e: { context: 'dashboard', target: 'e2e', memory: '1500m' },
