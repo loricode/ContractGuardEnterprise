@@ -4,7 +4,7 @@ Los 73 escenarios de las especificaciones tienen al menos una prueba automática
 
 ## Registro de APIs
 
-Requisitos: [api-registry](../openspec/changes/build-contractguard-mvp/specs/api-registry/spec.md)
+Requisitos: [api-registry](../openspec/specs/api-registry/spec.md)
 
 | Escenario | Prueba |
 |---|---|
@@ -26,7 +26,7 @@ Requisitos: [api-registry](../openspec/changes/build-contractguard-mvp/specs/api
 
 ## Comparación de contratos
 
-Requisitos: [contract-analysis](../openspec/changes/build-contractguard-mvp/specs/contract-analysis/spec.md)
+Requisitos: [contract-analysis](../openspec/specs/contract-analysis/spec.md)
 
 | Escenario | Prueba |
 |---|---|
@@ -45,7 +45,7 @@ Requisitos: [contract-analysis](../openspec/changes/build-contractguard-mvp/spec
 
 ## Impacto
 
-Requisitos: [impact-analysis](../openspec/changes/build-contractguard-mvp/specs/impact-analysis/spec.md)
+Requisitos: [impact-analysis](../openspec/specs/impact-analysis/spec.md)
 
 | Escenario | Prueba |
 |---|---|
@@ -64,7 +64,7 @@ Requisitos: [impact-analysis](../openspec/changes/build-contractguard-mvp/specs/
 
 ## Riesgo y decisión
 
-Requisitos: [risk-assessment](../openspec/changes/build-contractguard-mvp/specs/risk-assessment/spec.md)
+Requisitos: [risk-assessment](../openspec/specs/risk-assessment/spec.md)
 
 | Escenario | Prueba |
 |---|---|
@@ -79,7 +79,7 @@ Requisitos: [risk-assessment](../openspec/changes/build-contractguard-mvp/specs/
 
 ## GitHub
 
-Requisitos: [github-integration](../openspec/changes/build-contractguard-mvp/specs/github-integration/spec.md)
+Requisitos: [github-integration](../openspec/specs/github-integration/spec.md)
 
 | Escenario | Prueba |
 |---|---|
@@ -105,7 +105,7 @@ Requisitos: [github-integration](../openspec/changes/build-contractguard-mvp/spe
 
 ## Dashboard
 
-Requisitos: [engineering-dashboard](../openspec/changes/build-contractguard-mvp/specs/engineering-dashboard/spec.md)
+Requisitos: [engineering-dashboard](../openspec/specs/engineering-dashboard/spec.md)
 
 | Escenario | Prueba |
 |---|---|

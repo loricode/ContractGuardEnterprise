@@ -66,7 +66,7 @@ erDiagram
 | Análisis guardado como fotografía en `JSONB` | Un cambio posterior en el registro no altera una decisión pasada | Consultar dentro del resultado es más costoso |
 | Simulador de GitHub como servicio HTTP | Prueba el adaptador real, no una imitación en memoria | Puede diferir de GitHub en casos no previstos |
 
-El razonamiento completo está en el [documento de diseño](../openspec/changes/build-contractguard-mvp/design.md).
+El razonamiento completo está en el [documento de diseño](../openspec/changes/archive/2026-12-28-build-contractguard-mvp/design.md).
 
 ## Seguridad
 
