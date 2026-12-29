@@ -52,9 +52,9 @@
 
 ## 6. Entrega y demostración
 
-- [ ] 6.1 Completar Docker Compose con comprobaciones de salud, límites de memoria y puertos locales
-- [ ] 6.2 Crear datos de demostración: dos proyectos relacionados y uno independiente, ocho servicios y tres Pull Requests con resultado aprobado, advertencia y bloqueado
-- [ ] 6.3 Automatizar con Playwright la prueba extremo a extremo de los tres Pull Requests, un evento duplicado y una fusión
-- [ ] 6.4 Crear el flujo de GitHub Actions con compilación y suites en paralelo
-- [ ] 6.5 Escribir el README, los diagramas, las decisiones de arquitectura y la guía para conectar un proyecto real de GitHub
-- [ ] 6.6 Verificar cada escenario de las specs y documentar qué prueba lo cubre
+- [x] 6.1 Completar Docker Compose con comprobaciones de salud, límites de memoria y puertos locales
+- [x] 6.2 Crear datos de demostración: dos proyectos relacionados y uno independiente, ocho servicios y tres Pull Requests con resultado aprobado, advertencia y bloqueado
+- [x] 6.3 Automatizar con Playwright la prueba extremo a extremo de los tres Pull Requests, un evento duplicado y una fusión
+- [x] 6.4 Crear el flujo de GitHub Actions con compilación y suites en paralelo
+- [x] 6.5 Escribir el README, los diagramas, las decisiones de arquitectura y la guía para conectar un proyecto real de GitHub
+- [x] 6.6 Verificar cada escenario de las specs y documentar qué prueba lo cubre

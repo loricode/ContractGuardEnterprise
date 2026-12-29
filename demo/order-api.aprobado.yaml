@@ -1,0 +1,39 @@
+openapi: 3.0.3
+info:
+  title: Order API
+  version: 1.1.0
+paths:
+  /orders/{id}:
+    get:
+      summary: Consulta un pedido
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: Correcto
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+  /orders:
+    get:
+      summary: Lista los pedidos
+      responses:
+        '200':
+          description: Correcto
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/Order'}
+components:
+  schemas:
+    Order:
+      type: object
+      required: [orderId, customerId, total, createdOn]
+      properties:
+        orderId: {type: string}
+        customerId: {type: string}
+        total: {type: number}
+        createdOn: {type: string, format: date}
+        trackingCode: {type: string}

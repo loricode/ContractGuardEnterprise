@@ -61,6 +61,18 @@ describe('proyecto y relacionados', () => {
     expect(requests.at(-1)).toContain(`projectId=${VENTAS}&projectId=${FACTURACION}`);
     expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
   });
+
+  it('incluye los relacionados en el grafo y en el resumen', async () => {
+    const user = open(`/graph?project=${VENTAS}`);
+    await screen.findByText(/con servicios de otros proyectos no se muestra/);
+    await user.click(screen.getByLabelText('Incluir proyectos relacionados'));
+    expect(await screen.findByRole('button', { name: /billing-service/ })).toBeInTheDocument();
+    expect(screen.queryByText(/con servicios de otros proyectos/)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('link', { name: 'Compatibilidad' }));
+    await screen.findByRole('region', { name: /últimos 30 días/ });
+    expect(requests).toContain(`GET /api/v1/metrics/compatibility?projectId=${VENTAS}&projectId=${FACTURACION}`);
+  });
 });
 
 describe('servicios', () => {

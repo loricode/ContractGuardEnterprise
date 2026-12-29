@@ -48,6 +48,8 @@ services:
       CONTRACTGUARD_DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-contractguard}
       CONTRACTGUARD_DB_APP_PASSWORD: ${CONTRACTGUARD_DB_APP_PASSWORD:?Falta CONTRACTGUARD_DB_APP_PASSWORD en .env}
       CONTRACTGUARD_API_KEY: ${CONTRACTGUARD_API_KEY:?Falta CONTRACTGUARD_API_KEY en .env}
+      # Enlaces de los comentarios de GitHub.
+      CONTRACTGUARD_DASHBOARD_URL: http://127.0.0.1:${DASHBOARD_PORT:-8088}
       CONTRACTGUARD_WEBHOOK_URL: http://contractguard.lambda-url.us-east-1.localhost.localstack.cloud:4566
       CONTRACTGUARD_QUEUE: contractguard-events.fifo
       CONTRACTGUARD_DEAD_LETTER_QUEUE: contractguard-events-dead-letter.fifo

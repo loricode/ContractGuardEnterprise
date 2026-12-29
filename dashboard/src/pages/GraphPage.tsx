@@ -1,7 +1,7 @@
 import { useSearchParams } from 'react-router';
 import type { Service } from '../api';
 import { Empty, Loaded, Operation, PageTitle, ScopedLink, ServiceStatusBadge, Table } from '../components';
-import { layout, toEdges, type Edge } from '../graph';
+import { edgeKey, layout, toEdges, type Edge, type Position } from '../graph';
 import { criticalities, plural, serviceStatuses } from '../labels';
 import { useDependencies, useServices } from '../queries';
 import { Scoped, type Scope } from '../scope';
@@ -76,11 +76,9 @@ function Explorer({ scope, services, edges, hidden }: {
   const connected = new Set(edges.flatMap((e) => [e.consumerId, e.providerId]));
   const inGraph = services.filter(({ id }) => connected.has(id));
   const isolated = services.filter(({ id }) => !connected.has(id));
-  const positions = layout(inGraph.map(({ id }) => id), edges);
-  const x = (id: string) => positions.get(id)!.column * (NODE.width + NODE.gapX);
-  const y = (id: string) => positions.get(id)!.row * (NODE.height + NODE.gapY);
-  const width = Math.max(0, ...inGraph.map(({ id }) => x(id) + NODE.width));
-  const height = Math.max(0, ...inGraph.map(({ id }) => y(id) + NODE.height));
+  const { positions, bends } = layout(inGraph.map(({ id }) => id), edges);
+  const width = Math.max(0, ...inGraph.map(({ id }) => left(positions.get(id)!) + NODE.width));
+  const height = Math.max(0, ...[...positions.values(), ...[...bends.values()].flat()].map((at) => top(at) + NODE.height));
 
   return (
     <>
@@ -90,7 +88,6 @@ function Explorer({ scope, services, edges, hidden }: {
           Incluye los proyectos relacionados o elige todos para {hidden === 1 ? 'verla' : 'verlas'}.
         </p>
       )}
-      <div className={selected ? 'with-panel' : undefined}>
         <section aria-labelledby="graph">
           <h2 id="graph">Grafo</h2>
           {edges.length === 0 ? <Empty>No hay dependencias entre estos servicios.</Empty> : (
@@ -113,14 +110,14 @@ function Explorer({ scope, services, edges, hidden }: {
                           key={`${edge.consumerId} ${edge.providerId}`}
                           className={active ? 'edge active' : selected ? 'edge dimmed' : 'edge'}
                           markerEnd={`url(#arrow${active ? '-active' : ''})`}
-                          d={curve(x(edge.consumerId), y(edge.consumerId), x(edge.providerId), y(edge.providerId))}
+                          d={route(positions.get(edge.consumerId)!, bends.get(edgeKey(edge))!, positions.get(edge.providerId)!)}
                         />
                       );
                     })}
                   </svg>
                   <ul>
                     {inGraph.map((service) => (
-                      <li key={service.id} style={{ left: x(service.id), top: y(service.id), width: NODE.width, height: NODE.height }}>
+                      <li key={service.id} style={{ left: left(positions.get(service.id)!), top: top(positions.get(service.id)!), width: NODE.width, height: NODE.height }}>
                         {node(service)}
                       </li>
                     ))}
@@ -139,7 +136,7 @@ function Explorer({ scope, services, edges, hidden }: {
         {selected && (
           <aside aria-label={`Detalle de ${selected.name}`} className="panel">
             <h2>{selected.name}</h2>
-            <dl className="facts stacked">
+            <dl className="facts">
               <div><dt>Proyecto</dt><dd>{projectName(selected.projectId)}</dd></div>
               <div><dt>Estado</dt><dd><ServiceStatusBadge value={selected.status} /></dd></div>
               <div><dt>Criticidad</dt><dd>{criticalities[selected.criticality]}</dd></div>
@@ -150,7 +147,6 @@ function Explorer({ scope, services, edges, hidden }: {
             <ScopedLink to={`/services/${selected.id}`}>Ver el servicio completo</ScopedLink>
           </aside>
         )}
-      </div>
       {edges.length > 0 && (
         <section aria-labelledby="list">
           <h2 id="list">Lista</h2>
@@ -178,13 +174,27 @@ function Explorer({ scope, services, edges, hidden }: {
 const listNames = (ids: Set<string>, services: Map<string, Service>) =>
   [...ids].map((id) => services.get(id)!.name).sort().join(', ') || 'Ninguno';
 
-/** Sale por la derecha del consumidor y entra por la izquierda del proveedor. */
-function curve(fromX: number, fromY: number, toX: number, toY: number): string {
-  const startX = fromX + NODE.width;
-  const startY = fromY + NODE.height / 2;
-  const endX = toX - 2;
-  const endY = toY + NODE.height / 2;
+const left = (at: Position) => at.column * (NODE.width + NODE.gapX);
+const top = (at: Position) => at.row * (NODE.height + NODE.gapY);
+const middle = (at: Position) => top(at) + NODE.height / 2;
+
+/** Sale por la derecha del consumidor, cruza los huecos reservados y entra por la izquierda del proveedor. */
+function route(from: Position, bends: Position[], to: Position): string {
+  let path = `M${left(from) + NODE.width} ${middle(from)}`;
+  let previous = from;
+  for (const bend of bends) {
+    path += `${curve(previous, bend, 0)}H${left(bend) + NODE.width}`;
+    previous = bend;
+  }
+  return path + curve(previous, to, 2);
+}
+
+function curve(from: Position, to: Position, gap: number): string {
+  const startX = left(from) + NODE.width;
+  const startY = middle(from);
+  const endX = left(to) - gap;
+  const endY = middle(to);
   // La dependencia que cierra un ciclo vuelve hacia la izquierda y necesita más recorrido.
   const bend = endX > startX ? (endX - startX) / 2 : NODE.gapX * 0.8;
-  return `M${startX} ${startY}C${startX + bend} ${startY} ${endX - bend} ${endY} ${endX} ${endY}`;
+  return `C${startX + bend} ${startY} ${endX - bend} ${endY} ${endX} ${endY}`;
 }

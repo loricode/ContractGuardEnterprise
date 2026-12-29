@@ -7,12 +7,19 @@ COPY domain/pom.xml domain/
 COPY application/pom.xml application/
 COPY infrastructure/pom.xml infrastructure/
 COPY bootstrap/pom.xml bootstrap/
+# Surefire descarga parte de lo que necesita al ejecutar la primera prueba: por eso hay una provisional.
 # Sin código todavía no hay clase principal que empaquetar.
-RUN mvn -B -q -DskipTests -Dspring-boot.repackage.skip=true install
+# La caché conserva lo descargado aunque cambie un POM o se corte la red.
+RUN --mount=type=cache,target=/m2-cache mkdir -p domain/src/test/java \
+    && echo 'class PreloadTest { @org.junit.jupiter.api.Test void preload() { } }' > domain/src/test/java/PreloadTest.java \
+    && mvn -B -ntp -Dmaven.repo.local=/m2-cache -Dspring-boot.repackage.skip=true install \
+    && mkdir -p /root/.m2 && cp -r /m2-cache /root/.m2/repository \
+    && rm -r domain/src domain/target
 COPY . .
 
 FROM sources AS test
-CMD ["mvn", "-B", "-ntp", "verify"]
+# Sin red (-o): todo lo necesario está ya en la imagen.
+CMD ["mvn", "-B", "-o", "verify"]
 
 FROM sources AS build
 RUN mvn -B -q -DskipTests package

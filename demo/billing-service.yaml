@@ -1,0 +1,26 @@
+openapi: 3.0.3
+info:
+  title: Billing API
+  version: 1.0.0
+paths:
+  /invoices/{id}:
+    get:
+      summary: Consulta una factura
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: Correcto
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+components:
+  schemas:
+    Invoice:
+      type: object
+      required: [invoiceId, amount]
+      properties:
+        invoiceId: {type: string}
+        amount: {type: number}
+        recipientEmail: {type: string}

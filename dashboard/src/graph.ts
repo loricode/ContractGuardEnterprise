@@ -11,11 +11,13 @@ export interface Position {
   row: number;
 }
 
+export const edgeKey = (edge: { consumerId: string; providerId: string }) => `${edge.consumerId}>${edge.providerId}`;
+
 /** Une en una sola flecha todas las operaciones entre dos servicios. */
 export function toEdges(dependencies: Dependency[]): Edge[] {
   const edges = new Map<string, Edge>();
   for (const use of dependencies) {
-    const key = `${use.consumerId}>${use.providerId}`;
+    const key = edgeKey(use);
     const edge = edges.get(key);
     if (edge) edge.uses.push(use);
     else edges.set(key, { consumerId: use.consumerId, providerId: use.providerId, uses: [use] });
@@ -23,14 +25,14 @@ export function toEdges(dependencies: Dependency[]): Edge[] {
   return [...edges.values()];
 }
 
-/** Coloca cada consumidor a la izquierda de sus proveedores y ordena las columnas para reducir cruces. */
-export function layout(ids: string[], edges: Edge[]): Map<string, Position> {
+/**
+ * Coloca cada consumidor a la izquierda de sus proveedores y ordena las columnas para reducir cruces.
+ * `bends` contiene los huecos reservados para que una flecha larga no pase por detrás de otros servicios.
+ */
+export function layout(ids: string[], edges: Edge[]): { positions: Map<string, Position>; bends: Map<string, Position[]> } {
   const providers = new Map(ids.map((id) => [id, [] as string[]]));
-  const neighbours = new Map(ids.map((id) => [id, [] as string[]]));
   for (const { consumerId, providerId } of edges) {
     providers.get(consumerId)!.push(providerId);
-    neighbours.get(consumerId)!.push(providerId);
-    neighbours.get(providerId)!.push(consumerId);
   }
 
   // Orden topológico; en un ciclo se ignora la dependencia que lo cierra.
@@ -57,7 +59,28 @@ export function layout(ids: string[], edges: Edge[]): Map<string, Position> {
   }
 
   const columns: string[][] = [];
-  for (const id of ids) (columns[column.get(id)!] ??= []).push(id);
+  const neighbours = new Map<string, string[]>();
+  const place = (id: string, at: number) => {
+    (columns[at] ??= []).push(id);
+    neighbours.set(id, []);
+  };
+  for (const id of ids) place(id, column.get(id)!);
+  const slots = new Map<string, string[]>();
+  for (const edge of edges) {
+    const { consumerId, providerId } = edge;
+    const reserved: string[] = [];
+    for (let at = column.get(consumerId)! + 1; at < column.get(providerId)!; at++) {
+      reserved.push(`${edgeKey(edge)}#${at}`);
+      place(reserved.at(-1)!, at);
+      column.set(reserved.at(-1)!, at);
+    }
+    slots.set(edgeKey(edge), reserved);
+    const chain = [consumerId, ...reserved, providerId];
+    chain.slice(1).forEach((id, index) => {
+      neighbours.get(id)!.push(chain[index]!);
+      neighbours.get(chain[index]!)!.push(id);
+    });
+  }
   const row = new Map<string, number>();
   const number = (members: string[]) => members.forEach((id, index) => row.set(id, index - (members.length - 1) / 2));
   columns.forEach(number);
@@ -72,5 +95,9 @@ export function layout(ids: string[], edges: Edge[]): Map<string, Position> {
     }
   }
   const top = Math.min(...row.values());
-  return new Map(ids.map((id) => [id, { column: column.get(id)!, row: row.get(id)! - top }]));
+  const position = (id: string): Position => ({ column: column.get(id)!, row: row.get(id)! - top });
+  return {
+    positions: new Map(ids.map((id) => [id, position(id)])),
+    bends: new Map([...slots].map(([key, reserved]) => [key, reserved.map(position)])),
+  };
 }

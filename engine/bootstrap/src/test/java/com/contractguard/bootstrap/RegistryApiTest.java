@@ -74,6 +74,10 @@ class RegistryApiTest {
         request.put("repository", "Demo/API-" + suffix);
         assertConflict(api.post("/api/v1/services", request), "repositorio");
         assertThat(api.get("/api/v1/services?projectId=" + project).body()).hasSize(1);
+
+        request.put("repository", "demo/otro-" + suffix);
+        assertThat(api.post("/api/v1/services", request).status()).isEqualTo(201);
+        assertThat(api.get("/api/v1/services?projectId=" + project).body()).hasSize(2);
     }
 
     @Test

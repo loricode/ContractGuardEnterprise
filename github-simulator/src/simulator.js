@@ -1,6 +1,8 @@
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 
+const PAGE = readFileSync(new URL('page.html', import.meta.url));
 const CHECK = 'contractguard/quality-gate';
 const MAX_BODY = 25 * 1024 * 1024;
 
@@ -95,6 +97,11 @@ export function createSimulator() {
   const lastState = (repo, sha) =>
     repo.statuses.findLast((status) => status.sha === sha && status.context === CHECK)?.state;
 
+  function repositoryView(repo) {
+    const { name, main, statuses, comments, deliveries } = repo;
+    return { name, main, files: repo.commits.get(main), pulls: repo.pulls.map(pullView), statuses, comments, deliveries };
+  }
+
   /** Sustituye a la web de GitHub. */
   async function control(method, parts, body) {
     if (method === 'PUT' && parts[0] === 'outage') {
@@ -102,6 +109,7 @@ export function createSimulator() {
       return [200, { active: outage }];
     }
     if (parts[0] !== 'repositories') throw new HttpError(404, 'Not Found');
+    if (method === 'GET' && parts.length === 1) return [200, [...repositories.values()].map(repositoryView)];
     if (method === 'POST' && parts.length === 1) {
       const { name, token, webhookUrl, webhookSecret, files } = body;
       if (!/^[\w.-]+\/[\w.-]+$/.test(name ?? '') || !token || !webhookUrl || !webhookSecret) {
@@ -118,8 +126,7 @@ export function createSimulator() {
     }
     const repo = repository(parts[1], parts[2]);
     if (method === 'GET' && parts.length === 3) {
-      const { name, main, statuses, comments, deliveries } = repo;
-      return [200, { name, main, pulls: repo.pulls.map(pullView), statuses, comments, deliveries }];
+      return [200, repositoryView(repo)];
     }
     if (method !== 'POST' || parts[3] !== 'pulls') throw new HttpError(404, 'Not Found');
     if (parts.length === 4) {
@@ -216,6 +223,10 @@ export function createSimulator() {
     try {
       const url = new URL(request.url, 'http://localhost');
       const parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);
+      if (parts.length === 0 && request.method === 'GET') {
+        response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(PAGE);
+        return;
+      }
       const body = await readJson(request);
       if (parts[0] === 'health') [status, result] = [200, { status: 'UP' }];
       else if (parts[0] === '_sim') [status, result] = await control(request.method, parts.slice(1), body);

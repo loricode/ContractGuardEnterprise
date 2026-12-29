@@ -18,6 +18,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -88,6 +90,30 @@ class PullRequestFlowTest {
     }
 
     @Test
+    void usesASharedConnectionForTheRepositoriesOfEveryRelatedProject() {
+        var other = project("Facturación");
+        api.put("/api/v1/projects/" + project + "/relations/" + other, null);
+        assertThat(assign(other, connection).status()).isEqualTo(200);
+        var invoices = "demo/invoices-" + suffix;
+        assertThat(api.post("/api/v1/services", Map.of("projectId", other, "name", "invoices-" + suffix,
+                "ownerTeam", "equipo", "criticality", "HIGH", "repository", invoices, "contractPath", PATH)).status())
+                .isEqualTo(201);
+
+        var head = sha();
+        github.files.put(head + ":" + PATH, V2);
+        github.heads.put(invoices, head);
+        analyzer.handle(new PullRequestEvent(UUID.randomUUID().toString(), UUID.fromString(connection), invoices, 3,
+                Action.OPENED, base, head, null, null, "main", "main"));
+        var own = commit(V1);
+        analyzer.handle(opened(own));
+
+        awaitState(head, "success");
+        awaitState(own, "success");
+        assertThat(github.statuses).filteredOn(status -> List.of(head, own).contains(status.sha()))
+                .extracting(Status::token).containsOnly("conexion-" + suffix);
+    }
+
+    @Test
     void validatesConnectionsAndRequiresTheKey() {
         for (var url : List.of("ftp://github.com", "https://user:clave@github.com", "no-es-url")) {
             assertThat(api.post("/api/v1/github-connections", Map.of("name", "x" + suffix, "apiUrl", url)).status())
@@ -112,12 +138,18 @@ class PullRequestFlowTest {
         assertThat(github.statusesOf(head)).extracting(Status::state).containsExactly("pending", "failure");
         assertThat(github.statusesOf(head)).extracting(Status::token).containsOnly("conexion-" + suffix);
         awaitComments(1);
-        assertThat(comment()).contains("bloqueado", "billing-" + suffix, "response.email", head.substring(0, 7));
+        assertThat(comment()).contains("bloqueado", "(alto)", "billing-" + suffix, "response.email", head.substring(0, 7));
 
         var analysis = api.get("/api/v1/analyses/" + analysisId(head)).body();
         assertThat(analysis.get("status").asString()).isEqualTo("COMPLETED");
         assertThat(analysis.get("report").get("decision").asString()).isEqualTo("BLOCKED");
         assertThat(analysis.get("report").get("affectedServices")).hasSize(1);
+
+        // El resultado es una fotografía: un cambio posterior en el registro no lo altera.
+        var consumer = analysis.get("report").get("affectedServices").get(0).get("service").get("id").asString();
+        assertThat(api.put("/api/v1/services/" + consumer, Map.of("ownerTeam", "equipo", "criticality", "LOW",
+                "status", "RETIRED")).status()).isEqualTo(200);
+        assertThat(api.get("/api/v1/analyses/" + analysisId(head)).body()).isEqualTo(analysis);
     }
 
     @Test
@@ -199,6 +231,19 @@ class PullRequestFlowTest {
     }
 
     // ------------------------------------------------------------ fallos
+
+    @Test
+    void explainsThatAContractIsTooComplexWithoutDeciding() {
+        commit(base, entangled("string"));
+        var head = commit(entangled("integer"));
+        analyzer.handle(opened(head));
+
+        awaitState(head, "error");
+        awaitComments(1);
+        assertThat(comment()).contains("no completado", "demasiados esquemas");
+        assertThat(github.statusesOf(head)).extracting(Status::state).containsExactly("pending", "error");
+        assertThat(api.get("/api/v1/analyses/" + analysisId(head)).body().get("report").isNull()).isTrue();
+    }
 
     @Test
     void publishesWhenGithubRecoversWithoutRepeatingTheAnalysis() {
@@ -310,6 +355,22 @@ class PullRequestFlowTest {
             request.put("contractPath", PATH);
         }
         return api.post("/api/v1/services", request).id();
+    }
+
+    /** Cada esquema referencia a todos: los caminos posibles crecen de forma factorial. */
+    private static String entangled(String leafType) {
+        var references = IntStream.range(0, 15)
+                .mapToObj(i -> "\"p%d\": {\"$ref\": \"#/components/schemas/S%d\"}".formatted(i, i))
+                .collect(Collectors.joining(", "));
+        var schemas = IntStream.range(0, 15).mapToObj(i -> """
+                "S%d": {"type": "object", "properties": {"leaf": {"type": "%s"}, %s}}"""
+                .formatted(i, leafType, references)).collect(Collectors.joining(", "));
+        return """
+                {"openapi": "3.0.3", "info": {"title": "Enredado", "version": "1.0.0"},
+                 "paths": {"/s": {"get": {"responses": {"200": {"description": "ok", "content": {"application/json": {
+                   "schema": {"$ref": "#/components/schemas/S0"}}}}}}}},
+                 "components": {"schemas": {%s}}}
+                """.formatted(schemas);
     }
 
     private static String sha() {

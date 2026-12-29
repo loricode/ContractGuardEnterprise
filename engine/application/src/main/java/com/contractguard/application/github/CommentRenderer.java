@@ -5,6 +5,7 @@ import com.contractguard.application.evaluation.EvaluationReport.Affected;
 import com.contractguard.application.evaluation.EvaluationReport.ChangeView;
 import com.contractguard.domain.analysis.Severity;
 import com.contractguard.domain.risk.GateResult;
+import com.contractguard.domain.risk.RiskLevel;
 import java.util.List;
 import java.util.function.Function;
 
@@ -23,7 +24,7 @@ final class CommentRenderer {
         var text = new StringBuilder();
         text.append("## ContractGuard: ").append(title(report.decision())).append("\n\n");
         text.append("**Riesgo:** ").append(report.risk().score()).append("/100 (")
-                .append(report.risk().level()).append(") · **Commit:** `").append(headSha, 0, 7).append("`\n\n");
+                .append(level(report.risk().level())).append(") · **Commit:** `").append(headSha, 0, 7).append("`\n\n");
         report.reasons().stream().limit(MAX_ROWS)
                 .forEach(reason -> text.append("- ").append(plain(reason)).append('\n'));
 
@@ -55,6 +56,15 @@ final class CommentRenderer {
                 .append(headSha, 0, 7).append("`\n\n");
         errors.stream().limit(MAX_ROWS).forEach(error -> text.append("- ").append(plain(error)).append('\n'));
         return text.append("\n[Ver el análisis completo](").append(targetUrl).append(")\n").toString();
+    }
+
+    private static String level(RiskLevel level) {
+        return switch (level) {
+            case LOW -> "bajo";
+            case MEDIUM -> "medio";
+            case HIGH -> "alto";
+            case CRITICAL -> "crítico";
+        };
     }
 
     private static String title(GateResult.Decision decision) {

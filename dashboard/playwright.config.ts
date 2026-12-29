@@ -11,5 +11,7 @@ export default defineConfig({
   workers: 4,
   use: { baseURL: stack ?? 'http://127.0.0.1:4173', locale: 'es-ES', trace: 'retain-on-failure' },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  // Con el sistema real, cada prueba espera varios pasos asíncronos.
+  timeout: stack ? 60_000 : 30_000,
   webServer: stack ? undefined : { command: 'npm run preview', url: 'http://127.0.0.1:4173' },
 });

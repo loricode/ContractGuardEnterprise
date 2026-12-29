@@ -80,6 +80,13 @@ test('sirve cada archivo según el commit', async () => {
   assert.equal((await read('b', pull.head.sha)).status, 404);
 });
 
+test('ofrece una página y la lista de repositorios sin secretos', async () => {
+  assert.match((await call('GET', '/')).text, /<title>Simulador de GitHub/);
+  const list = await call('GET', '/_sim/repositories');
+  assert.ok(list.json.some(({ name }) => name === repo));
+  assert.ok(!list.text.includes(SECRET) && !list.text.includes('"token"'));
+});
+
 test('exige el token del repositorio', async () => {
   assert.equal((await call('GET', `/repos/${repo}/contents/b`, undefined, 'otro')).status, 401);
   assert.equal((await call('GET', '/user', undefined, 'otro')).status, 401);

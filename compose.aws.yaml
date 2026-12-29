@@ -1,0 +1,11 @@
+# Conecta el motor local con la cola y los secretos de una cuenta de AWS, en lugar de LocalStack.
+# Uso: docker compose -f compose.yaml -f compose.aws.yaml up -d --build --wait dashboard
+services:
+  engine:
+    environment:
+      AWS_ENDPOINT_URL: !reset null
+      AWS_REGION: ${AWS_REGION:?Falta AWS_REGION}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:?Falta AWS_ACCESS_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:?Falta AWS_SECRET_ACCESS_KEY}
+      AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
+      CONTRACTGUARD_WEBHOOK_URL: ${CONTRACTGUARD_WEBHOOK_URL:?Falta CONTRACTGUARD_WEBHOOK_URL}

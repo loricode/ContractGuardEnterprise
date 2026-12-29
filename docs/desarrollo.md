@@ -2,11 +2,15 @@
 
 Requisitos: Docker y Node.js 22 o posterior. Maven y Java 17 se ejecutan dentro de Docker.
 
+GitHub Actions ejecuta en cada Pull Request las mismas suites y el recorrido completo ([flujo](../.github/workflows/ci.yml)).
+
 | Comando | Qué hace |
 |---|---|
+| `node scripts/demo.mjs` | Crea desde cero la demostración, con datos y tres Pull Requests. No necesita `.env` |
+| `node scripts/demo.mjs stop` | Elimina la demostración y sus datos |
 | `node scripts/test.mjs` | Ejecuta todas las suites en paralelo |
 | `node scripts/test.mjs engine lambda` | Ejecuta solo las suites indicadas |
-| `node scripts/smoke-github.mjs` | Recorre el sistema completo en un entorno temporal: webhook, análisis, bloqueo, caída de GitHub, fusión y dashboard |
+| `node scripts/smoke-github.mjs` | Recorre el sistema completo en un entorno temporal: los tres Pull Requests, un evento duplicado, una fusión, el dashboard y los fallos (firma falsa, GitHub caído y cola de fallidos) |
 | `node scripts/github-secret.mjs <id>` | Guarda el token y el secreto de webhook de una conexión en LocalStack |
 
 Las suites son `engine`, `database`, `lambda`, `simulator`, `dashboard` y `e2e`. El comando termina con error si falla cualquiera.
@@ -47,6 +51,8 @@ Para modificarlo con recarga inmediata, con el motor en marcha: `npm ci` y `npm 
 
 ## Pull Requests con el simulador de GitHub
 
+`node scripts/demo.mjs` hace todo esto automáticamente. Para montarlo a mano:
+
 ```sh
 docker compose up -d --build --wait dashboard github-simulator
 ```
@@ -55,13 +61,9 @@ docker compose up -d --build --wait dashboard github-simulator
 2. Asignarla con `PUT /projects/{id}/github-connection/{conexión}`. Solo pueden compartirla proyectos relacionados entre sí.
 3. Guardar su token y su secreto de webhook con `node scripts/github-secret.mjs <id>`. LocalStack los pierde al reiniciarse.
 4. Registrar el servicio con `repository` y `contractPath`, y crear ese repositorio en el simulador con el mismo token, secreto y `webhookUrl`.
-5. Abrir un Pull Request en el simulador. Sus órdenes están en [su documentación](../github-simulator/README.md).
+5. Abrir un Pull Request en el simulador. Se ve y se fusiona en `http://127.0.0.1:8089`. Sus órdenes están en [su documentación](../github-simulator/README.md).
 
-## Usar GitHub real
-
-- El token necesita, en cada repositorio, lectura de contenidos y escritura de Pull Requests y de estados de commit. Debe ser un token personal, clásico o detallado: ContractGuard identifica sus comentarios por el usuario del token.
-- El webhook se configura con la `webhookUrl` de la conexión, tipo `application/json`, su secreto y solo el evento *Pull requests*. GitHub debe poder alcanzar esa dirección, así que no sirve la de LocalStack.
-- Para que el bloqueo sea efectivo hay que exigir la comprobación `contractguard/quality-gate` en la protección de la rama principal. Sin esa regla, GitHub muestra el fallo pero permite fusionar.
+Para usar GitHub de verdad, sigue [esta guía](conectar-github.md).
 
 ## Diagnóstico
 

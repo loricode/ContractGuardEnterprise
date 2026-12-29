@@ -91,6 +91,19 @@ class ContractComparatorTest {
                 .containsExactly(tuple(rule, inRequest, "parameter.query.value"));
     }
 
+    @Test
+    void showsThePreviousAndTheNewConstraint() {
+        var before = Schema.builder().type("string").constraint("maxLength", "10").build();
+        var after = Schema.builder().type("string").constraint("maxLength", "5").build();
+
+        assertThat(compare(withRequest(object(Map.of("value", before))), withRequest(object(Map.of("value", after)))))
+                .singleElement().satisfies(change -> {
+                    assertThat(change.severity()).isEqualTo(WARNING);
+                    assertThat(change.previous()).contains("maxLength", "10");
+                    assertThat(change.current()).contains("maxLength", "5");
+                });
+    }
+
     // ---------------------------------------------------------------- campos
 
     static Stream<Arguments> fieldChanges() {

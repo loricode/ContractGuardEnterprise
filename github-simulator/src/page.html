@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador de GitHub</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: light dark; --line: light-dark(#d5d9df, #3a4048); --muted: light-dark(#59616e, #a9b0ba); --surface: light-dark(#fff, #191919);
+    font: 16px/1.5 system-ui, sans-serif; background: light-dark(#f6f7f9, #0e1115); color: light-dark(#191d24, #efefef); }
+  body { max-width: 62rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+  h1 { font-size: 1.6rem; margin: 0; }
+  article { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 1rem 1.25rem; margin-top: 1.25rem; }
+  article h2 { font-size: 1.15rem; margin: 0; }
+  .muted { color: var(--muted); }
+  .check { font-weight: 600; margin: 0.5rem 0; }
+  .comment { border: 1px solid var(--line); border-radius: 6px; padding: 0.25rem 1rem 0.75rem; margin: 1rem 0; overflow-x: auto; }
+  .comment h2, .comment h3 { font-size: 1.05rem; margin: 1rem 0 0.4rem; }
+  table { border-collapse: collapse; font-size: 0.9rem; }
+  th, td { border: 1px solid var(--line); padding: 0.35rem 0.6rem; text-align: left; vertical-align: top; }
+  code { font-family: ui-monospace, Consolas, monospace; font-size: 0.88em; }
+  button { font: inherit; padding: 0.35rem 0.9rem; border-radius: 6px; border: 1px solid #7b838e; background: var(--surface); color: inherit; cursor: pointer; margin-right: 0.5rem; }
+  a { color: light-dark(#1757ac, #84b9f3); }
+</style>
+</head>
+<body>
+<h1>Simulador de GitHub</h1>
+<p class="muted">Sustituye a la web de GitHub en la demostración local. Los estados y comentarios los publica ContractGuard.</p>
+<main id="pulls"><p>Cargando…</p></main>
+<script>
+const STATES = { pending: '● en curso', success: '✓ aprobado', failure: '✕ fallido', error: '! con error' };
+const messages = new Map();
+let shown = '';
+
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+/** Solo el Markdown que usa el comentario. Nunca inserta HTML: los datos vienen de contratos ajenos. */
+function inline(target, text) {
+  const pattern = /`([^`]*)`|\*\*(.+?)\*\*|\[([^\]]+)\]\((https?:[^)\s]+)\)|\\([\\`*_[\]<>|#~])/g;
+  let last = 0;
+  for (const match of text.matchAll(pattern)) {
+    target.append(text.slice(last, match.index));
+    if (match[1] !== undefined) target.append(element('code', match[1].replaceAll('\\|', '|')));
+    else if (match[2] !== undefined) target.append(element('strong', match[2]));
+    else if (match[3] !== undefined) target.append(Object.assign(element('a', match[3]), { href: match[4] }));
+    else target.append(match[5]);
+    last = match.index + match[0].length;
+  }
+  target.append(text.slice(last));
+  return target;
+}
+
+function markdown(source) {
+  const root = element('div', undefined, 'comment');
+  let block;
+  for (const line of source.split('\n')) {
+    if (line.startsWith('<!--')) continue;
+    const heading = /^(#{2,3}) (.*)/.exec(line);
+    if (heading) root.append(inline(element(heading[1].length === 2 ? 'h2' : 'h3'), heading[2]));
+    else if (line.startsWith('- ')) {
+      if (block?.tagName !== 'UL') root.append(block = element('ul'));
+      block.append(inline(element('li'), line.slice(2)));
+      continue;
+    } else if (line.startsWith('|')) {
+      if (/^\|( --- \|)+$/.test(line)) continue;
+      const first = block?.tagName !== 'TABLE';
+      if (first) root.append(block = element('table'));
+      const row = block.insertRow();
+      for (const cell of line.slice(2, -2).split(/(?<!\\) \| /)) row.append(inline(element(first ? 'th' : 'td'), cell));
+      continue;
+    } else if (line.trim()) root.append(inline(element('p'), line));
+    block = undefined;
+  }
+  return root;
+}
+
+function pullCard(repo, pull) {
+  const key = `${repo.name}#${pull.number}`;
+  const card = element('article');
+  card.setAttribute('aria-label', `${key} ${pull.title}`);
+  card.append(element('h2', pull.title), element('div',
+    `${key} · commit ${pull.head.sha.slice(0, 7)} · ${pull.merged ? 'fusionado' : pull.state === 'open' ? 'abierto' : 'cerrado'}`, 'muted'));
+  const status = repo.statuses.findLast(({ sha }) => sha === pull.head.sha);
+  card.append(element('p', status
+    ? `${STATES[status.state].slice(0, 2)}${status.context}: ${STATES[status.state].slice(2)}. ${status.description}`
+    : 'Sin comprobaciones todavía', 'check'));
+  for (const comment of repo.comments.filter(({ pullRequest }) => pullRequest === pull.number)) card.append(markdown(comment.body));
+  const action = (label, name) => {
+    const button = element('button', label);
+    button.type = 'button';
+    button.addEventListener('click', async () => {
+      const reply = await fetch(`/_sim/repositories/${repo.name}/pulls/${pull.number}/${name}`, { method: 'POST' });
+      const body = await reply.json();
+      messages.set(key, reply.ok ? `Webhook enviado: respuesta ${body.delivery.status ?? body.delivery.error}` : body.message);
+      shown = '';
+      await refresh();
+    });
+    return button;
+  };
+  if (pull.state === 'open') card.append(action('Fusionar', 'merge'), action('Cerrar', 'close'));
+  card.append(action('Repetir webhook', 'redeliver'));
+  const message = element('p', messages.get(key) ?? '');
+  message.setAttribute('role', 'status');
+  card.append(message);
+  return card;
+}
+
+async function refresh() {
+  const text = await (await fetch('/_sim/repositories')).text();
+  if (text === shown) return; // sin cambios se conserva el foco
+  shown = text;
+  const cards = JSON.parse(text).flatMap((repo) => repo.pulls.map((pull) => pullCard(repo, pull)));
+  document.getElementById('pulls').replaceChildren(...(cards.length ? cards : [element('p', 'Todavía no hay Pull Requests.')]));
+}
+
+const poll = () => refresh().catch(() => {}).finally(() => setTimeout(poll, 1500));
+poll();
+</script>
+</body>
+</html>
