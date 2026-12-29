@@ -6,7 +6,7 @@ Requisitos: Docker y Node.js 22 o posterior. Maven y Java 17 se ejecutan dentro 
 |---|---|
 | `node scripts/test.mjs` | Ejecuta todas las suites en paralelo |
 | `node scripts/test.mjs engine lambda` | Ejecuta solo las suites indicadas |
-| `node scripts/smoke-github.mjs` | Recorre el sistema completo en un entorno temporal: webhook, análisis, bloqueo, caída de GitHub y fusión |
+| `node scripts/smoke-github.mjs` | Recorre el sistema completo en un entorno temporal: webhook, análisis, bloqueo, caída de GitHub, fusión y dashboard |
 | `node scripts/github-secret.mjs <id>` | Guarda el token y el secreto de webhook de una conexión en LocalStack |
 
 Las suites son `engine`, `database`, `lambda`, `simulator`, `dashboard` y `e2e`. El comando termina con error si falla cualquiera.
@@ -35,10 +35,20 @@ Orden habitual para obtener una decisión:
 3. Declarar qué operaciones y campos usa cada consumidor.
 4. Enviar el contrato propuesto a `POST /services/{id}/evaluations`.
 
+## Dashboard
+
+```sh
+docker compose up -d --build --wait dashboard
+```
+
+Se abre en `http://127.0.0.1:8088`. Solo consulta datos: los proyectos, servicios y dependencias se registran con la API. No tiene inicio de sesión, así que no debe exponerse fuera del equipo.
+
+Para modificarlo con recarga inmediata, con el motor en marcha: `npm ci` y `npm run dev` en `dashboard`. La suite `dashboard` prueba las páginas con una API simulada; `e2e` comprueba la aplicación compilada en un navegador: accesibilidad en modo claro y oscuro, móvil y teclado.
+
 ## Pull Requests con el simulador de GitHub
 
 ```sh
-docker compose up -d --build --wait engine github-simulator
+docker compose up -d --build --wait dashboard github-simulator
 ```
 
 1. Crear una conexión con `POST /github-connections` y `{"name": "Demo", "apiUrl": "http://github-simulator:8089"}`. La respuesta incluye su `webhookUrl`.

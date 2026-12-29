@@ -1,4 +1,4 @@
-// Recorre el sistema completo en un entorno Compose temporal: simulador → Lambda → SQS → motor → simulador.
+// Recorre el sistema completo en un entorno Compose temporal: simulador → Lambda → SQS → motor → simulador y dashboard.
 import { execFile, spawnSync } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -14,7 +14,7 @@ const env = {
   POSTGRES_DB: 'contractguard', POSTGRES_USER: 'contractguard', POSTGRES_PASSWORD: secret(),
   CONTRACTGUARD_DB_APP_PASSWORD: secret(), CONTRACTGUARD_API_KEY: secret(),
   // Puertos libres: puede ejecutarse con el entorno normal en marcha.
-  ENGINE_PORT: '0', LOCALSTACK_PORT: '0', SIMULATOR_PORT: '0',
+  ENGINE_PORT: '0', LOCALSTACK_PORT: '0', SIMULATOR_PORT: '0', DASHBOARD_PORT: '0',
 };
 const run = promisify(execFile);
 const compose = async (...args) =>
@@ -49,9 +49,13 @@ const client = (base, headers = {}) => async (method, path, body) => {
 };
 const urlOf = async (service, port) => `http://${(await compose('port', service, String(port)))}`;
 
+const browserImage = 'contractguard-test-e2e';
+const browserBuild = run('docker', ['build', '--quiet', '--target', 'e2e', '--tag', browserImage, 'dashboard'], { cwd: root });
+browserBuild.catch(() => { /* se informa al usarla */ });
+
 try {
   const started = Date.now();
-  await compose('up', '--detach', '--build', '--wait', 'engine', 'github-simulator');
+  await compose('up', '--detach', '--build', '--wait', 'dashboard', 'github-simulator');
   console.log(`Entorno listo en ${((Date.now() - started) / 1000).toFixed(0)} s`);
   const api = client(await urlOf('engine', 8081), { 'x-api-key': env.CONTRACTGUARD_API_KEY });
   const sim = client(await urlOf('github-simulator', 8089));
@@ -151,12 +155,23 @@ try {
   await reaches(lost.head.sha, 'error');
   check(true, 'un evento agotado deja el commit en error');
 
+  console.log('Dashboard');
+  const link = /\]\((http[^)]+\/analyses\/[^)]+)\)/.exec(comment.body)?.[1];
+  await browserBuild;
+  try {
+    await run('docker', ['run', '--rm', '--init', '--ipc=host', '--memory', '1g', '--network', `${env.COMPOSE_PROJECT_NAME}_default`,
+      '-e', 'DASHBOARD_URL=http://dashboard:8080', '-e', `ANALYSIS_PATH=${new URL(link).pathname}`, browserImage]);
+  } catch (error) {
+    throw new Error(`El recorrido por el dashboard falló.\n${error.stdout}`);
+  }
+  check(true, 'el enlace del comentario abre el análisis y las demás páginas muestran datos reales');
+
   const logs = await compose('logs', 'engine', 'localstack', 'github-simulator');
   check(![token, webhookSecret].some((value) => logs.includes(value)), 'los secretos no aparecen en los registros');
   console.log('Correcto: el recorrido completo funciona.');
 } catch (error) {
   console.error(`FALLO: ${error.message}\n${String(error.stderr ?? '').slice(-3000)}`);
-  for (const service of ['infra', 'engine', 'localstack']) {
+  for (const service of ['infra', 'engine', 'localstack', 'dashboard']) {
     try { console.error(`--- ${service}\n${(await compose('logs', '--no-log-prefix', '--tail', '40', service)).slice(-5000)}`); } catch { /* sin registros */ }
   }
   process.exitCode = 1;

@@ -65,6 +65,22 @@ services:
       retries: 10
     mem_limit: 768m
 
+  dashboard:
+    build:
+      context: dashboard
+      target: runtime
+    ports:
+      - "127.0.0.1:${DASHBOARD_PORT:-8088}:8080"
+    depends_on:
+      engine:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/health"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+    mem_limit: 128m
+
   # LocalStack crea los contenedores de la Lambda con esta imagen: aquí solo se descarga antes de usarla.
   lambda-runtime:
     image: public.ecr.aws/lambda/nodejs:22

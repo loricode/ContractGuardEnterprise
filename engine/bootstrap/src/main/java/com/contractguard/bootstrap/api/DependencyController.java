@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/v1/services/{serviceId}")
+@RequestMapping("/api/v1")
 @Tag(name = "Dependencias")
 class DependencyController {
 
@@ -51,18 +51,24 @@ class DependencyController {
     }
 
     @GetMapping("/dependencies")
+    @Operation(summary = "Todas las dependencias, para dibujar el grafo")
+    List<DependencyResponse> list() {
+        return registry.list().stream().map(DependencyResponse::of).toList();
+    }
+
+    @GetMapping("/services/{serviceId}/dependencies")
     @Operation(summary = "Operaciones que usa este servicio")
     List<DependencyResponse> dependencies(@PathVariable UUID serviceId) {
         return registry.usedBy(serviceId).stream().map(DependencyResponse::of).toList();
     }
 
-    @GetMapping("/consumers")
+    @GetMapping("/services/{serviceId}/consumers")
     @Operation(summary = "Usos que otros servicios hacen de este")
     List<DependencyResponse> consumers(@PathVariable UUID serviceId) {
         return registry.usersOf(serviceId).stream().map(DependencyResponse::of).toList();
     }
 
-    @PutMapping("/dependencies/{providerId}")
+    @PutMapping("/services/{serviceId}/dependencies/{providerId}")
     @SecurityRequirement(name = "apiKey")
     @Operation(summary = "Sustituye las operaciones que este servicio usa del proveedor; una lista vacía las elimina")
     List<DependencyResponse> declare(@PathVariable UUID serviceId, @PathVariable UUID providerId,

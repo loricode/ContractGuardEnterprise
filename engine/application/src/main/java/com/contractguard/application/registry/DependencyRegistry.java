@@ -59,6 +59,10 @@ public class DependencyRegistry {
         });
     }
 
+    public List<Dependency> list() {
+        return unitOfWork.execute(dependencies::findAll);
+    }
+
     public List<Dependency> usedBy(UUID consumerId) {
         return unitOfWork.execute(() -> {
             require(consumerId);

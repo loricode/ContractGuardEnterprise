@@ -42,13 +42,13 @@
 
 ## 5. Dashboard
 
-- [ ] 5.1 Crear la base visual, la navegación, el selector de proyecto y relacionados, el cliente de la API y los estados de carga, vacío y error
-- [ ] 5.2 Implementar en el motor la consulta de métricas y mostrar el resumen de compatibilidad
-- [ ] 5.3 Implementar el catálogo y el detalle de cada servicio
-- [ ] 5.4 Implementar el grafo de dependencias y su lista equivalente
-- [ ] 5.5 Implementar el historial y el detalle de análisis
-- [ ] 5.6 Implementar el laboratorio de contratos
-- [ ] 5.7 Completar las pruebas con Vitest y Testing Library, y revisar el uso con teclado y lector de pantalla
+- [x] 5.1 Crear la base visual, la navegación, el selector de proyecto y relacionados, el cliente de la API y los estados de carga, vacío y error
+- [x] 5.2 Implementar en el motor la consulta de métricas y mostrar el resumen de compatibilidad
+- [x] 5.3 Implementar el catálogo y el detalle de cada servicio
+- [x] 5.4 Implementar el grafo de dependencias y su lista equivalente
+- [x] 5.5 Implementar el historial y el detalle de análisis
+- [x] 5.6 Implementar el laboratorio de contratos
+- [x] 5.7 Completar las pruebas con Vitest y Testing Library, y revisar el uso con teclado y lector de pantalla
 
 ## 6. Entrega y demostración
 
